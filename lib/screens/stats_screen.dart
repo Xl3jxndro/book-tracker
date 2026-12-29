@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../widgets/status_bar_scrim.dart';
 import '../providers/database_provider.dart';
 import '../providers/today_provider.dart';
 import '../widgets/reading_challenge_card.dart';
@@ -97,7 +98,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final streak = ReadingStreak.current(readingDays, DateTime.now());
     final bestStreak = ReadingStreak.best(readingDays);
 
-    return ListView(
+    return StatusBarScrim(child: ListView(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.fromLTRB(AppSpace.screen, MediaQuery.of(context).padding.top + AppSpace.md, AppSpace.screen,
           140 + MediaQuery.of(context).padding.bottom),
@@ -166,7 +167,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         _buildAchievements(completedBooks, totalPagesRead, totalSeconds, streak, isDark),
         NativeAdCard(adUnitId: AdHelper.statsNativeAdUnitId, margin: const EdgeInsets.only(top: AppSpace.md)),
       ],
-    );
+    ));
   }
 
   /// Bloque del mosaico.

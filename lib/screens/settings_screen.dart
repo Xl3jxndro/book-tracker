@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/status_bar_scrim.dart';
 import '../providers/theme_provider.dart';
 import '../providers/color_source_provider.dart';
 import '../providers/notifications_provider.dart';
@@ -143,7 +144,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.cs.surface,
-      body: ListView(
+      body: StatusBarScrim(child: ListView(
         padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 16, 16, 140 + MediaQuery.of(context).padding.bottom),
         children: [
           Padding(
@@ -459,7 +460,7 @@ class SettingsScreen extends ConsumerWidget {
             ], context),
           ),
         ],
-      ),
+      )),
     );
   }
 

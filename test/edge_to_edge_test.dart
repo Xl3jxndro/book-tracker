@@ -5,6 +5,7 @@ import 'package:book_tracker/services/voice_service.dart';
 import 'package:book_tracker/widgets/add_book_sheet.dart';
 import 'package:book_tracker/widgets/add_note_sheet.dart';
 import 'package:book_tracker/widgets/side_insets.dart';
+import 'package:book_tracker/widgets/status_bar_scrim.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,5 +84,24 @@ void main() {
     _phone(tester, const Size(800, 400), const FakeViewPadding(left: 30, right: _navBar, top: 24));
     await tester.pumpWidget(const MaterialApp(home: SideInsets(child: Scaffold(body: SizedBox.expand(key: Key('c'))))));
     expect(tester.getRect(find.byKey(const Key('c'))), const Rect.fromLTRB(30, 0, 800 - _navBar, 400));
+  });
+
+  testWidgets('barra de estado: la franja aparece al bajar y se va al volver arriba', (tester) async {
+    _phone(tester, const Size(400, 800), const FakeViewPadding(top: 24));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: StatusBarScrim(child: ListView(children: const [SizedBox(height: 3000)]))),
+    ));
+    final scrim = find.descendant(of: find.byType(StatusBarScrim), matching: find.byType(AnimatedOpacity));
+    double opacity() => tester.widget<AnimatedOpacity>(scrim).opacity;
+    expect(opacity(), 0);
+    expect(tester.getRect(scrim), const Rect.fromLTRB(0, 0, 400, 24));
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(opacity(), 0);
   });
 }

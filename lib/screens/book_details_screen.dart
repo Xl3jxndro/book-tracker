@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../widgets/status_bar_scrim.dart';
 import '../widgets/side_insets.dart';
 import '../database/database.dart';
 import '../providers/database_provider.dart';
@@ -179,7 +180,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 return SideInsets(child: Scaffold(
                   body: Stack(
                     children: [
-                      CustomScrollView(
+                      StatusBarScrim(color: tint, child: CustomScrollView(
                         controller: _scrollController,
                         physics: const BouncingScrollPhysics(),
                         slivers: [
@@ -191,7 +192,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                             ),
                           ),
                         ],
-                      ),
+                      )),
                       _buildTopBar(context, ref, currentBook),
                       Align(
                         alignment: Alignment.topCenter,
