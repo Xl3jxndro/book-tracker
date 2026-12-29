@@ -2,6 +2,7 @@ package com.jabc.booktracker
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -30,6 +31,16 @@ import java.util.Locale
  * (lib/services/home_widget_sync.dart) y las claves deben coincidir.
  */
 class BookTrackerWidgetProvider : HomeWidgetProvider() {
+
+    /**
+     * Cada vez que Flutter pide redibujar el widget, también se pone al día la
+     * notificación de la sesión: salen de los mismos datos. Llega aunque no
+     * haya ningún widget puesto (en ese caso Android no llama a onUpdate).
+     */
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == AppWidgetManager.ACTION_APPWIDGET_UPDATE) SessionNotification.update(context)
+    }
 
     override fun onUpdate(
         context: Context,
@@ -177,7 +188,7 @@ class BookTrackerWidgetProvider : HomeWidgetProvider() {
  * redondeadas) y el fondo ambiental (la portada reducida, difuminada y
  * oscurecida). Se guardan en memoria mientras la portada no cambie.
  */
-private class CoverArt(val thumbnail: Bitmap, val ambient: Bitmap) {
+internal class CoverArt(val thumbnail: Bitmap, val ambient: Bitmap) {
     companion object {
         private const val TAG = "BookTrackerWidget"
         private var cacheKey: String? = null

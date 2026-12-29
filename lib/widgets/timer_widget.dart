@@ -8,6 +8,8 @@ import '../providers/database_provider.dart';
 import '../services/interstitial_ads.dart';
 import '../services/notification_service.dart';
 import '../services/session_goal.dart';
+import '../services/session_notification_permission.dart';
+import '../services/session_signal.dart';
 import '../services/timer_persistence.dart';
 import '../services/home_widget_sync.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -48,9 +50,14 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
   SessionGoal? _goal;
   bool _goalCelebrated = false;
 
+  StreamSubscription<void>? _sessionSignal;
+
   @override
   void initState() {
     super.initState();
+
+    // Pausar/reanudar desde la notificación con esta pantalla abierta
+    _sessionSignal = SessionSignal.changes.listen((_) => _syncFromPersistence());
     
     _fadeController = AnimationController(
       vsync: this,
@@ -190,6 +197,7 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
       _goalCelebrated = goal?.timeReached(_seconds) ?? false;
     });
     await TimerPersistence.saveGoal(goal);
+    if (_isRunning || _isPaused) HomeWidgetSync.refresh(); // la notificación muestra la meta
   }
 
   Future<void> _showGoalPicker() async {
@@ -264,6 +272,8 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
     );
     if (_accumulatedSeconds == 0) await TimerPersistence.saveGoal(_goal); // sesión nueva
     HomeWidgetSync.refresh();
+    // La primera vez, pide permiso para mostrar la sesión fuera de la app
+    if (await SessionNotificationPermission.requestOnce()) HomeWidgetSync.refresh();
   }
 
   void _pauseTimer() async {
@@ -325,6 +335,7 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _sessionSignal?.cancel();
     _timer?.cancel();
     _fadeController?.dispose();
     WakelockPlus.disable();

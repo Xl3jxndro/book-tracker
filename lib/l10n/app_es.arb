@@ -879,6 +879,23 @@
   "notifSessionGoalBody": "Puedes seguir leyendo o terminar la sesión y guardar tu página.",
   "notifTestTitle": "¡Prueba de Lectura! 📖",
   "notifTestBody": "Esto es una notificación instantánea para verificar que todo funciona.",
+  "notifChannelLiveSessionName": "Sesión de lectura",
+  "notifChannelLiveSessionDescription": "Cronómetro y botones de la sesión en curso, también en la pantalla de bloqueo",
+  "notifLiveSessionGoal": "Meta: {goal}",
+  "@notifLiveSessionGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLiveSessionTitle": "Sesión en la pantalla de bloqueo",
+  "settingsLiveSessionSubtitle": "Mientras lees: libro, tiempo y botones para pausar o finalizar",
+  "settingsLiveSessionNoPermission": "⚠️ Falta el permiso de notificaciones. Toca para activarlo.",
+  "whatsNew150LockScreenTitle": "Tu lectura en la pantalla de bloqueo",
+  "whatsNew150LockScreenText": "Mientras lees, una notificación muestra el libro, tu progreso y el tiempo, sin desbloquear el teléfono.",
+  "whatsNew150ControlsTitle": "Pausa y finaliza desde ahí",
+  "whatsNew150ControlsText": "Pausa o reanuda sin abrir la app. Si prefieres no verla, apágala en Ajustes.",
   "widgetEmptyTitle": "Añade tu primer libro",
   "widgetEmptySubtitle": "Toca para empezar",
   "widgetSessionReading": "LEYENDO",

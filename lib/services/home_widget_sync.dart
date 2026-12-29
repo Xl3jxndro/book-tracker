@@ -11,6 +11,7 @@ import '../providers/current_book_provider.dart';
 import '../providers/daily_goal_provider.dart';
 import 'app_language.dart';
 import 'session_goal_alarm.dart';
+import 'session_signal.dart';
 import 'timer_persistence.dart';
 
 /// Rutas (URIs) que usa el widget de Android. Deben coincidir con
@@ -29,6 +30,9 @@ class WidgetUris {
 /// guardan como texto.
 class HomeWidgetSync {
   static const _androidName = 'BookTrackerWidgetProvider';
+
+  /// Ajuste "Sesión en la pantalla de bloqueo" (activado por defecto).
+  static const sessionNotificationPrefsKey = 'session_notification_enabled';
 
   static AppDatabase? _db;
   static bool _isRefreshing = false;
@@ -104,6 +108,8 @@ class HomeWidgetSync {
     await _save('label_finish', s.widgetFinish);
     await _save('label_finish_description', s.widgetFinishDescription);
     await _save('label_cover', s.widgetCover);
+    await _save('label_session_channel', s.notifChannelLiveSessionName);
+    await _save('label_session_channel_description', s.notifChannelLiveSessionDescription);
     await _save('label_today', s.widgetToday('{m}'));
     await _save('label_today_goal', s.widgetTodayGoal('{m}', '{g}'));
   }
@@ -144,12 +150,17 @@ class HomeWidgetSync {
   }
 
   static Future<void> _writeSession(PersistedSession? session) async {
+    // La notificación de la sesión la dibuja Kotlin (SessionNotification.kt)
+    final prefs = await SharedPreferences.getInstance();
+    await _save('sessionNotification', (prefs.getBool(sessionNotificationPrefsKey) ?? true) ? 'on' : 'off');
     if (session == null) {
       await _save('sessionState', 'none');
       return;
     }
     await _save('sessionState', session.isPaused ? 'paused' : 'running');
     await _save('sessionBookId', session.bookId);
+    final goal = await TimerPersistence.getGoal();
+    await _save('sessionGoal', goal == null ? null : AppLanguage.strings.notifLiveSessionGoal(goal.label));
     await _save('sessionAccumulatedMs', session.accumulatedSeconds * 1000);
     await _save('sessionRunningSinceMs', session.runningSince?.millisecondsSinceEpoch ?? 0);
   }
@@ -218,6 +229,7 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
   }
   await TimerPersistence.togglePause();
   await HomeWidgetSync.refreshSessionOnly();
+  SessionSignal.notifyApp(); // si la app está abierta, su cronómetro se pone al día
   // Pausar cancela el aviso de meta de la sesión; reanudar lo reprograma
   try {
     await SessionGoalAlarm.sync();

@@ -6,6 +6,7 @@ import '../providers/theme_provider.dart';
 import '../providers/color_source_provider.dart';
 import '../providers/notifications_provider.dart';
 import '../providers/streak_risk_provider.dart';
+import '../providers/session_notification_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/app_info_provider.dart';
 import '../providers/tutorial_provider.dart';
@@ -121,6 +122,18 @@ class SettingsScreen extends ConsumerWidget {
     final currentMode = ref.watch(themeProvider);
     final notifSettings = ref.watch(notificationsProvider);
     final streakRisk = ref.watch(streakRiskProvider);
+    final liveSession = ref.watch(sessionNotificationProvider);
+    final liveSessionBlocked = liveSession && ref.watch(notificationPermissionProvider).value == false;
+    Future<void> setLiveSession(bool value) async {
+      final result = await ref.read(sessionNotificationProvider.notifier).setEnabled(value);
+      ref.invalidate(notificationPermissionProvider);
+      if (value && !result && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.l10n.settingsStreakRiskNeedsPermission),
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    }
     // Activado pero sin permiso: el aviso no podría sonar
     final streakRiskBlocked = streakRisk.enabled && ref.watch(notificationPermissionProvider).value == false;
     final auth = ref.watch(authProvider);
@@ -259,6 +272,23 @@ class SettingsScreen extends ConsumerWidget {
                     ));
                   }
                 },
+              ),
+            ),
+            _settingsTile(
+              context,
+              title: l.settingsLiveSessionTitle,
+              subtitle: !liveSession
+                  ? l.settingsOff
+                  : liveSessionBlocked
+                      ? l.settingsLiveSessionNoPermission
+                      : l.settingsLiveSessionSubtitle,
+              leadingIcon: Icons.screen_lock_portrait_rounded,
+              iconColor: context.cs.primary,
+              onTap: liveSessionBlocked ? () => setLiveSession(true) : null,
+              trailing: Switch.adaptive(
+                value: liveSession,
+                activeThumbColor: context.app.streak,
+                onChanged: setLiveSession,
               ),
             ),
           ], context),

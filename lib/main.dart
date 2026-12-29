@@ -29,6 +29,7 @@ import 'widgets/app_lock_route.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/language_provider.dart';
 import 'services/app_language.dart';
+import 'services/session_signal.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +49,7 @@ void main() async {
     await NotificationService.rescheduleIfEnabled();
     // Botón PAUSAR/REANUDAR del widget (se ejecuta sin abrir la app)
     await HomeWidget.registerInteractivityCallback(homeWidgetBackgroundCallback);
+    SessionSignal.listen();
     await initializeDateFormatting('es_ES', null);
     await initializeDateFormatting('es', null);
     await initializeDateFormatting('en', null);

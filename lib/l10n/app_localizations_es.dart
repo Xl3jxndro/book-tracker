@@ -1316,6 +1316,44 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esto es una notificación instantánea para verificar que todo funciona.';
 
   @override
+  String get notifChannelLiveSessionName => 'Sesión de lectura';
+
+  @override
+  String get notifChannelLiveSessionDescription =>
+      'Cronómetro y botones de la sesión en curso, también en la pantalla de bloqueo';
+
+  @override
+  String notifLiveSessionGoal(String goal) {
+    return 'Meta: $goal';
+  }
+
+  @override
+  String get settingsLiveSessionTitle => 'Sesión en la pantalla de bloqueo';
+
+  @override
+  String get settingsLiveSessionSubtitle =>
+      'Mientras lees: libro, tiempo y botones para pausar o finalizar';
+
+  @override
+  String get settingsLiveSessionNoPermission =>
+      '⚠️ Falta el permiso de notificaciones. Toca para activarlo.';
+
+  @override
+  String get whatsNew150LockScreenTitle =>
+      'Tu lectura en la pantalla de bloqueo';
+
+  @override
+  String get whatsNew150LockScreenText =>
+      'Mientras lees, una notificación muestra el libro, tu progreso y el tiempo, sin desbloquear el teléfono.';
+
+  @override
+  String get whatsNew150ControlsTitle => 'Pausa y finaliza desde ahí';
+
+  @override
+  String get whatsNew150ControlsText =>
+      'Pausa o reanuda sin abrir la app. Si prefieres no verla, apágala en Ajustes.';
+
+  @override
   String get widgetEmptyTitle => 'Añade tu primer libro';
 
   @override

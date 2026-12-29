@@ -88,6 +88,8 @@ configurations.all {
 }
 
 dependencies {
+    // Notificación de la sesión: "actualización en vivo" de Android 16 (1.17+)
+    implementation("androidx.core:core-ktx:1.17.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 }

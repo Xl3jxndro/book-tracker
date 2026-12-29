@@ -2240,6 +2240,66 @@ abstract class AppLocalizations {
   /// **'Esto es una notificación instantánea para verificar que todo funciona.'**
   String get notifTestBody;
 
+  /// No description provided for @notifChannelLiveSessionName.
+  ///
+  /// In es, this message translates to:
+  /// **'Sesión de lectura'**
+  String get notifChannelLiveSessionName;
+
+  /// No description provided for @notifChannelLiveSessionDescription.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronómetro y botones de la sesión en curso, también en la pantalla de bloqueo'**
+  String get notifChannelLiveSessionDescription;
+
+  /// No description provided for @notifLiveSessionGoal.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta: {goal}'**
+  String notifLiveSessionGoal(String goal);
+
+  /// No description provided for @settingsLiveSessionTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sesión en la pantalla de bloqueo'**
+  String get settingsLiveSessionTitle;
+
+  /// No description provided for @settingsLiveSessionSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mientras lees: libro, tiempo y botones para pausar o finalizar'**
+  String get settingsLiveSessionSubtitle;
+
+  /// No description provided for @settingsLiveSessionNoPermission.
+  ///
+  /// In es, this message translates to:
+  /// **'⚠️ Falta el permiso de notificaciones. Toca para activarlo.'**
+  String get settingsLiveSessionNoPermission;
+
+  /// No description provided for @whatsNew150LockScreenTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu lectura en la pantalla de bloqueo'**
+  String get whatsNew150LockScreenTitle;
+
+  /// No description provided for @whatsNew150LockScreenText.
+  ///
+  /// In es, this message translates to:
+  /// **'Mientras lees, una notificación muestra el libro, tu progreso y el tiempo, sin desbloquear el teléfono.'**
+  String get whatsNew150LockScreenText;
+
+  /// No description provided for @whatsNew150ControlsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausa y finaliza desde ahí'**
+  String get whatsNew150ControlsTitle;
+
+  /// No description provided for @whatsNew150ControlsText.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausa o reanuda sin abrir la app. Si prefieres no verla, apágala en Ajustes.'**
+  String get whatsNew150ControlsText;
+
   /// No description provided for @widgetEmptyTitle.
   ///
   /// In es, this message translates to:

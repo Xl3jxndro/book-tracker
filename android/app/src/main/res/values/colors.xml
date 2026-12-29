@@ -2,4 +2,7 @@
 <resources>
     <!-- Fondo del ícono adaptable: verde abeto -->
     <color name="ic_launcher_background">#1B4532</color>
+
+    <!-- Acento de la notificación de la sesión: terracota -->
+    <color name="session_notification">#C4553A</color>
 </resources>
