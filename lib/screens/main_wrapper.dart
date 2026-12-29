@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 import '../widgets/side_insets.dart';
+import '../providers/continue_reading_provider.dart';
 import '../providers/ui_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/tutorial_provider.dart';
@@ -200,11 +201,13 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
     // dos cronómetros del mismo libro a la vez.
     final navigator = Navigator.of(context);
     navigator.popUntil((route) => route.isFirst);
-    navigator.push(
+    await navigator.push(
       MaterialPageRoute(
         builder: (_) => BookDetailsScreen(book: book, autoFinishSession: action.finishSession),
       ),
     );
+    // La sesión pudo terminar ahí: "Continuar leyendo" se pone al día
+    if (mounted) ref.invalidate(continueReadingProvider);
   }
 
   void _checkAndTriggerTutorial(TutorialStage stage) {
