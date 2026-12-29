@@ -41,4 +41,22 @@ void main() {
     expect(AppTheme.dark.colorScheme.surface, const Color(0xFF2B1C33));
     expect(AppTheme.dark.extension<AppColors>()!.accent, const Color(0xFFFF8C12));
   });
+
+  test('interruptores: encendidos, el botón se distingue del fondo en todos los temas', () {
+    const palette = Color(0xFF3366CC);
+    final themes = [
+      AppTheme.light,
+      AppTheme.dark,
+      for (final b in Brightness.values) AppTheme.fromSystem(palette, b),
+    ];
+    for (final theme in themes) {
+      for (final states in [<WidgetState>{}, {WidgetState.selected}]) {
+        final thumb = theme.switchTheme.thumbColor!.resolve(states)!.computeLuminance();
+        final track = theme.switchTheme.trackColor!.resolve(states)!.computeLuminance();
+        final contrast = thumb > track ? (thumb + 0.05) / (track + 0.05) : (track + 0.05) / (thumb + 0.05);
+        expect(contrast, greaterThan(2), reason: '${theme.brightness} $states');
+        expect(theme.switchTheme.trackOutlineColor!.resolve(states), isNot(Colors.transparent));
+      }
+    }
+  });
 }

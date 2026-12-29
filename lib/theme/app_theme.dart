@@ -212,15 +212,17 @@ abstract final class AppTheme {
         linearMinHeight: 6,
         borderRadius: const BorderRadius.all(Radius.circular(3)),
       ),
+      // Encendido y apagado comparten diseño (borde, fondo suave y botón a la
+      // vista); solo cambian el color y el lado del botón.
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.outline,
+          (s) => s.contains(WidgetState.selected) ? app.accent : scheme.outline,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? scheme.primary : scheme.surfaceContainerHighest,
+          (s) => s.contains(WidgetState.selected) ? app.accentSoft : scheme.surfaceContainerHighest,
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.transparent : scheme.outline,
+          (s) => s.contains(WidgetState.selected) ? app.accent : scheme.outline,
         ),
       ),
       timePickerTheme: TimePickerThemeData(

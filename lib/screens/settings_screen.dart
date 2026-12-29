@@ -220,7 +220,6 @@ class SettingsScreen extends ConsumerWidget {
                   : null,
               trailing: Switch.adaptive(
                 value: notifSettings.enabled,
-                activeThumbColor: context.app.streak,
                 onChanged: (value) async {
                   if (value) {
                     final confirmed = await _showPrePermissionDialog(context, isDark);
@@ -261,7 +260,6 @@ class SettingsScreen extends ConsumerWidget {
               onLongPress: kDebugMode ? () => NotificationService.showStreakRiskPreview(5) : null,
               trailing: Switch.adaptive(
                 value: streakRisk.enabled,
-                activeThumbColor: context.app.streak,
                 onChanged: (value) async {
                   final result = await ref.read(streakRiskProvider.notifier).setEnabled(value);
                   ref.invalidate(notificationPermissionProvider);
@@ -287,7 +285,6 @@ class SettingsScreen extends ConsumerWidget {
               onTap: liveSessionBlocked ? () => setLiveSession(true) : null,
               trailing: Switch.adaptive(
                 value: liveSession,
-                activeThumbColor: context.app.streak,
                 onChanged: setLiveSession,
               ),
             ),
@@ -307,7 +304,7 @@ class SettingsScreen extends ConsumerWidget {
               iconColor: context.cs.primary,
               trailing: Switch.adaptive(
                 value: auth.isLockEnabled,
-                                onChanged: (value) => _toggleLock(context, ref, value),
+                onChanged: (value) => _toggleLock(context, ref, value),
               ),
             ),
             if (auth.isPassphraseSet)
