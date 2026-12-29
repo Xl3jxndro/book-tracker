@@ -3698,6 +3698,30 @@ abstract class AppLocalizations {
   /// **'VERSIÓN {version}'**
   String whatsNewVersionLabel(String version);
 
+  /// No description provided for @whatsNew143EdgesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mejor ajuste a la pantalla'**
+  String get whatsNew143EdgesTitle;
+
+  /// No description provided for @whatsNew143EdgesText.
+  ///
+  /// In es, this message translates to:
+  /// **'Los botones de navegación del teléfono ya no tapan formularios, menús ni tus citas, tampoco en horizontal.'**
+  String get whatsNew143EdgesText;
+
+  /// No description provided for @whatsNew143CoversTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Portadas más fiables'**
+  String get whatsNew143CoversTitle;
+
+  /// No description provided for @whatsNew143CoversText.
+  ///
+  /// In es, this message translates to:
+  /// **'Si una portada no se puede guardar, el formulario del libro ya no se queda esperando.'**
+  String get whatsNew143CoversText;
+
   /// No description provided for @whatsNew142EnglishTitle.
   ///
   /// In es, this message translates to:

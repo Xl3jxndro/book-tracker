@@ -447,7 +447,7 @@ class SettingsScreen extends ConsumerWidget {
           color: context.cs.surfaceContainerLow,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         ),
-        padding: const EdgeInsets.fromLTRB(8, 20, 8, 24),
+        padding: EdgeInsets.fromLTRB(8, 20, 8, 24 + MediaQuery.of(sheetContext).padding.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -563,7 +563,7 @@ class SettingsScreen extends ConsumerWidget {
           color: context.cs.surfaceContainerLow,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         ),
-        padding: const EdgeInsets.fromLTRB(8, 20, 8, 24),
+        padding: EdgeInsets.fromLTRB(8, 20, 8, 24 + MediaQuery.of(sheetContext).padding.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -614,12 +614,12 @@ class SettingsScreen extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.6,
+        height: MediaQuery.of(context).size.height * 0.6 + MediaQuery.of(context).padding.bottom,
         decoration: BoxDecoration(
           color: context.cs.surfaceContainerLow,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
+        padding: EdgeInsets.fromLTRB(30, 20, 30, 20 + MediaQuery.of(context).padding.bottom),
         child: Column(
           children: [
             Container(width: 40, height: 4, decoration: BoxDecoration(color: context.cs.outline, borderRadius: BorderRadius.circular(10))),
@@ -736,7 +736,7 @@ class SettingsScreen extends ConsumerWidget {
           color: context.cs.surfaceContainerLow,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         ),
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: EdgeInsets.only(top: 20, bottom: 20 + MediaQuery.of(context).padding.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -19,6 +19,10 @@ class WhatsNew {
 
   /// Todas las notas, de la más reciente a la más antigua, en el idioma de [l].
   static List<ReleaseNotes> historyFor(AppLocalizations l) => [
+        ReleaseNotes('1.4.3', [
+          (Icons.fit_screen_rounded, l.whatsNew143EdgesTitle, l.whatsNew143EdgesText),
+          (Icons.image_outlined, l.whatsNew143CoversTitle, l.whatsNew143CoversText),
+        ]),
         ReleaseNotes('1.4.2', [
           (Icons.translate_rounded, l.whatsNew142EnglishTitle, l.whatsNew142EnglishText),
           (Icons.language_rounded, l.whatsNew142LanguageTitle, l.whatsNew142LanguageText),

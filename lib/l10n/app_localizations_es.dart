@@ -2254,6 +2254,20 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get whatsNew143EdgesTitle => 'Mejor ajuste a la pantalla';
+
+  @override
+  String get whatsNew143EdgesText =>
+      'Los botones de navegación del teléfono ya no tapan formularios, menús ni tus citas, tampoco en horizontal.';
+
+  @override
+  String get whatsNew143CoversTitle => 'Portadas más fiables';
+
+  @override
+  String get whatsNew143CoversText =>
+      'Si una portada no se puede guardar, el formulario del libro ya no se queda esperando.';
+
+  @override
   String get whatsNew142EnglishTitle => 'Book Tracker en inglés';
 
   @override

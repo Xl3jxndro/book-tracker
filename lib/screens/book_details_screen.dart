@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../widgets/side_insets.dart';
 import '../database/database.dart';
 import '../providers/database_provider.dart';
 import '../providers/theme_provider.dart';
@@ -175,7 +176,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                   dynamicScheme.primary,
                   theme.brightness == Brightness.dark ? 0.16 : 0.20,
                 )!;
-                return Scaffold(
+                return SideInsets(child: Scaffold(
                   body: Stack(
                     children: [
                       CustomScrollView(
@@ -202,7 +203,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                       ),
                     ],
                   ),
-                );
+                ));
               }),
             );
           },

@@ -179,5 +179,12 @@ void main() {
           throw const SocketException('offline')));
       expect(await failing.downloadCover('https://x', dir), isNull);
     });
+
+    test('devuelve null si no se puede guardar el archivo', () async {
+      final api = BookApiService(googleApiKey: '', client: MockClient((_) async =>
+          http.Response.bytes(List.filled(2048, 1), 200, headers: {'content-type': 'image/jpeg'})));
+      final missing = Directory('${dir.path}/no_existe');
+      expect(await api.downloadCover('https://x', missing), isNull);
+    });
   });
 }

@@ -2231,6 +2231,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get whatsNew143EdgesTitle => 'Better screen fit';
+
+  @override
+  String get whatsNew143EdgesText =>
+      'Your phone\'s navigation buttons no longer cover forms, menus or your quotes, in landscape too.';
+
+  @override
+  String get whatsNew143CoversTitle => 'More reliable covers';
+
+  @override
+  String get whatsNew143CoversText =>
+      'If a cover can\'t be saved, the book form no longer gets stuck waiting.';
+
+  @override
   String get whatsNew142EnglishTitle => 'Book Tracker in English';
 
   @override

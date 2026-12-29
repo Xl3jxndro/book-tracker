@@ -65,7 +65,7 @@ class ReadingChallengeCard extends ConsumerWidget {
         maxChildSize: 0.9,
         builder: (context, scroll) => ListView(
           controller: scroll,
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: EdgeInsets.fromLTRB(24, 16, 24, 32 + MediaQuery.of(context).padding.bottom),
           children: [
             Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.cs.outline, borderRadius: BorderRadius.circular(10)))),
             const SizedBox(height: 20),

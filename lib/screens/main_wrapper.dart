@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
+import '../widgets/side_insets.dart';
 import '../providers/ui_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/tutorial_provider.dart';
@@ -275,7 +276,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
         }
         ref.read(navBarVisibleProvider.notifier).set(true);
       },
-      child: Scaffold(
+      child: SideInsets(child: Scaffold(
       // Mantenemos extendBody para el efecto Blur detrás de la barra
       extendBody: true,
       body: NotificationListener<ScrollNotification>(
@@ -308,7 +309,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
           ),
         ),
       ),
-      ),
+      )),
     );
   }
 

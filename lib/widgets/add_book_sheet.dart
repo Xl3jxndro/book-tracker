@@ -176,7 +176,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + MediaQuery.of(context).padding.bottom),
         decoration: BoxDecoration(
           color: context.cs.surfaceContainerLow,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
@@ -331,7 +331,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
         padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom + 32,
+          bottom: MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom + 32,
           top: 16, left: 28, right: 28
         ),
         decoration: BoxDecoration(

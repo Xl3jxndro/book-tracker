@@ -255,7 +255,7 @@ class BookApiService {
         directory.path,
         fileName ?? 'cover_${DateTime.now().millisecondsSinceEpoch}.jpg',
       ));
-      return file.writeAsBytes(response.bodyBytes);
+      return await file.writeAsBytes(response.bodyBytes);
     } catch (e) {
       debugPrint('No se pudo descargar la portada: $e');
       return null;

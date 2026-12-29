@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/side_insets.dart';
 import '../database/database.dart';
 import '../providers/database_provider.dart';
 import '../services/text_normalize.dart';
@@ -52,7 +53,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
     final scheme = theme.colorScheme;
     final quotesAsync = ref.watch(notesWithBooksProvider);
 
-    return Scaffold(
+    return SideInsets(child: Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.quotesTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -125,7 +126,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
                         // Anuncio tras 3 citas y luego cada 8 (máximo 2)
                         final entries = libraryLayout(books: visible.length, adsReady: 2, firstAfter: 3, every: 8, maxAds: 2);
                         return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.of(context).padding.bottom),
                           itemCount: entries.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 12),
                           itemBuilder: (context, i) => switch (entries[i]) {
@@ -147,7 +148,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
           );
         },
       ),
-    );
+    ));
   }
 }
 
