@@ -20,7 +20,7 @@ Book _book({
   DateTime? finishedAt,
 }) =>
     Book(
-      id: id,
+      format: 0, progressUnit: 0, id: id,
       title: title,
       author: author,
       totalPages: totalPages,
@@ -41,7 +41,7 @@ void main() {
     test('incluye cabecera, conteos y todos los datos', () {
       final json = LibraryExportService.buildJson(
         books: [_book(coverUrl: '/data/user/0/com.jabc.booktracker/app_flutter/cover_1.jpg')],
-        notes: [Note(id: 7, bookId: 1, content: 'Muchos años después…', pageNumber: 1, createdAt: DateTime.utc(2026, 1, 2), isFavorite: true)],
+        notes: [Note(pageUnit: 0, id: 7, bookId: 1, content: 'Muchos años después…', pageNumber: 1, createdAt: DateTime.utc(2026, 1, 2), isFavorite: true)],
         sessions: [ReadingSession(id: 3, bookId: 1, seconds: 1800, pagesRead: 20, date: DateTime.utc(2026, 1, 2))],
         schemaVersion: 7,
         exportedAt: exportedAt,
@@ -94,16 +94,16 @@ void main() {
           _book(id: 2, title: 'El Principito', status: 2, readPages: 96, totalPages: 96, rating: 5, totalReadTime: 125, startedAt: DateTime(2026, 3, 1), finishedAt: DateTime(2026, 3, 9)),
         ],
         notes: [
-          Note(id: 1, bookId: 1, content: 'a', createdAt: DateTime(2026), isFavorite: false),
-          Note(id: 2, bookId: 1, content: 'b', createdAt: DateTime(2026), isFavorite: false),
+          Note(pageUnit: 0, id: 1, bookId: 1, content: 'a', createdAt: DateTime(2026), isFavorite: false),
+          Note(pageUnit: 0, id: 2, bookId: 1, content: 'b', createdAt: DateTime(2026), isFavorite: false),
         ],
       );
       final rows = lines(csv);
 
       expect(rows, hasLength(3));
       expect(rows[0], startsWith('Título,Autor,Categoría,Estado'));
-      expect(rows[1], 'Cien años de soledad,Gabriel García Márquez,Novela,Leyendo,100,400,25,,60,2,,');
-      expect(rows[2], 'El Principito,Gabriel García Márquez,Novela,Terminado,96,96,100,5,2,0,2026-03-01,2026-03-09');
+      expect(rows[1], 'Cien años de soledad,Gabriel García Márquez,Novela,Leyendo,100,400,25,,60,2,,,Papel,,');
+      expect(rows[2], 'El Principito,Gabriel García Márquez,Novela,Terminado,96,96,100,5,2,0,2026-03-01,2026-03-09,Papel,,');
     });
 
     test('escapa comas, comillas y saltos de línea', () {
@@ -136,7 +136,7 @@ void main() {
       exportedAt: exportedAt,
     )) as Map<String, dynamic>;
 
-    expect(data['schema_version'], 9);
+    expect(data['schema_version'], 10);
     expect(data['counts'], {'books': 1, 'notes': 1, 'sessions': 1});
     final book = (data['books'] as List).single as Map<String, dynamic>;
     expect(book['read_pages'], 50);

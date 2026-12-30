@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 Book _book({int status = 1, int read = 10, int total = 88, int? rating, String title = 'Metamorphosis'}) => Book(
-      id: 1,
+      format: 0, progressUnit: 0, id: 1,
       title: title,
       author: 'Franz Kafka',
       totalPages: total,

@@ -1,15 +1,19 @@
 import 'app_language.dart';
+import 'book_format.dart';
 
-/// Meta de una sesión de lectura: minutos o llegar a una página.
+/// Meta de una sesión de lectura: minutos o llegar a un punto del libro.
 class SessionGoal {
   /// Minutos a leer en la sesión (null si la meta es de páginas).
   final int? minutes;
 
-  /// Página a la que llegar (null si la meta es de tiempo).
+  /// Punto al que llegar, en [unit] (null si la meta es de tiempo).
   final int? untilPage;
 
-  const SessionGoal.time(int this.minutes) : untilPage = null;
-  const SessionGoal.page(int this.untilPage) : minutes = null;
+  /// Unidad de [untilPage]: la del libro al poner la meta.
+  final ProgressUnit unit;
+
+  const SessionGoal.time(int this.minutes) : untilPage = null, unit = ProgressUnit.pages;
+  const SessionGoal.page(int this.untilPage, {this.unit = ProgressUnit.pages}) : minutes = null;
 
   static const timeOptions = [15, 30, 45, 60];
 
@@ -35,13 +39,22 @@ class SessionGoal {
   /// "30 min" o "hasta la pág. 150".
   String get label => isTime
       ? AppLanguage.strings.sessionGoalLabelTime(minutes!)
-      : AppLanguage.strings.sessionGoalLabelPage(untilPage!);
+      : unit == ProgressUnit.pages
+          ? AppLanguage.strings.sessionGoalLabelPage(untilPage!)
+          : AppLanguage.strings.sessionGoalLabelPosition(unit.short(untilPage!));
 
   /// "18 / 30 min".
   String timeProgressLabel(int elapsedSeconds) => AppLanguage.strings.sessionGoalTimeProgress(elapsedSeconds ~/ 60, minutes!);
 
-  /// Formato para guardarla: "t:30" o "p:150".
-  String encode() => isTime ? 't:$minutes' : 'p:$untilPage';
+  /// Formato para guardarla: "t:30" (minutos de lectura), "p:150" (página),
+  /// "c:50" (porcentaje) o "m:200" (minuto del audiolibro).
+  String encode() => isTime
+      ? 't:$minutes'
+      : switch (unit) {
+          ProgressUnit.pages => 'p:$untilPage',
+          ProgressUnit.percent => 'c:$untilPage',
+          ProgressUnit.minutes => 'm:$untilPage',
+        };
 
   static SessionGoal? decode(String? raw) {
     if (raw == null || raw.length < 3 || raw[1] != ':') return null;
@@ -50,15 +63,18 @@ class SessionGoal {
     return switch (raw[0]) {
       't' => SessionGoal.time(value),
       'p' => SessionGoal.page(value),
+      'c' => SessionGoal.page(value, unit: ProgressUnit.percent),
+      'm' => SessionGoal.page(value, unit: ProgressUnit.minutes),
       _ => null,
     };
   }
 
   @override
-  bool operator ==(Object other) => other is SessionGoal && other.minutes == minutes && other.untilPage == untilPage;
+  bool operator ==(Object other) =>
+      other is SessionGoal && other.minutes == minutes && other.untilPage == untilPage && other.unit == unit;
 
   @override
-  int get hashCode => Object.hash(minutes, untilPage);
+  int get hashCode => Object.hash(minutes, untilPage, unit);
 
   @override
   String toString() => 'SessionGoal($label)';

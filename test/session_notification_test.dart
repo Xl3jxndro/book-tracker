@@ -68,7 +68,7 @@ void main() {
   testWidgets('pausar desde la notificación actualiza el cronómetro abierto', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
-    const book = Book(id: 1, title: 'Satanás', author: 'Mendoza', totalPages: 285, readPages: 40, totalReadTime: 0, status: 1);
+    const book = Book(format: 0, progressUnit: 0, id: 1, title: 'Satanás', author: 'Mendoza', totalPages: 285, readPages: 40, totalReadTime: 0, status: 1);
     await TimerPersistence.saveSession(bookId: 1, isPaused: false, accumulatedSeconds: 60);
     SessionSignal.listen();
 

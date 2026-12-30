@@ -3,7 +3,7 @@ import 'package:book_tracker/providers/continue_reading_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Book _b(int id, int status) =>
-    Book(id: id, title: 'L$id', author: 'A', totalPages: 100, readPages: 10, totalReadTime: 0, status: status);
+    Book(format: 0, progressUnit: 0, id: id, title: 'L$id', author: 'A', totalPages: 100, readPages: 10, totalReadTime: 0, status: status);
 
 void main() {
   final books = [_b(1, 1), _b(2, 0), _b(3, 2), _b(4, 1), _b(5, 3)];

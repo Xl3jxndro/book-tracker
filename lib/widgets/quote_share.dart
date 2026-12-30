@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../database/database.dart';
 import '../l10n/l10n.dart';
+import '../services/book_format.dart';
 
 /// Crea la imagen de una cita (con la portada difuminada de fondo) y abre el
 /// menú de compartir. Se usa desde el detalle del libro y desde "Mis citas".
@@ -165,7 +166,9 @@ class QuoteShareCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        context.l10n.quotesCardPage(note.pageNumber!),
+                        note.unit == ProgressUnit.pages
+                            ? context.l10n.quotesCardPage(note.pageNumber!)
+                            : note.unit.short(note.pageNumber!),
                         style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.bold, decoration: TextDecoration.none),
                       ),
                     ),

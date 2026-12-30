@@ -19,7 +19,9 @@ class DayReading {
 
   const DayReading(this.day, this.seconds, this.pages, this.books);
 
-  bool get hasReading => seconds > 0 || pages > 0;
+  /// También sin tiempo ni páginas: avanzar a mano un audiolibro o un ebook
+  /// por porcentaje es lectura (cuenta igual en la racha).
+  bool get hasReading => seconds > 0 || pages > 0 || books.isNotEmpty;
 }
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);

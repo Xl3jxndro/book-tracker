@@ -7,6 +7,7 @@ import '../providers/database_provider.dart';
 import '../theme/app_colors.dart';
 import '../l10n/l10n.dart';
 import '../services/app_language.dart';
+import '../services/book_format.dart';
 
 /// Resumen de la lectura terminada: "12 días · 6 h 30 min · 417 páginas".
 String finishSummary(Book book) {
@@ -23,7 +24,10 @@ String finishSummary(Book book) {
         ? l10n.reviewSummaryMinutes(m)
         : (m == 0 ? l10n.reviewSummaryHours(h) : l10n.reviewSummaryHoursMinutes(h, m)));
   }
-  if (book.totalPages > 0) parts.add(l10n.reviewSummaryPages(book.totalPages));
+  if (book.totalPages > 0) {
+    if (book.usesPages) parts.add(l10n.reviewSummaryPages(book.totalPages));
+    if (book.isAudiobook) parts.add(l10n.reviewSummaryAudio(book.unit.short(book.totalPages)));
+  }
   return parts.join(' · ');
 }
 

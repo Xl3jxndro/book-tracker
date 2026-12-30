@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../database/database.dart';
 import '../l10n/l10n.dart';
 import '../services/app_language.dart';
+import '../services/book_format.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import 'add_book_sheet.dart';
@@ -14,16 +15,38 @@ import 'add_book_sheet.dart';
 /// Sin [l10n], en el idioma en uso.
 String bookStatusLine(Book book, [AppLocalizations? l10n]) {
   final s = l10n ?? AppLanguage.strings;
-  final pct = book.totalPages > 0 ? (book.readPages / book.totalPages * 100).clamp(0, 100).toInt() : 0;
+  final pct = book.progressPercent;
   return switch (book.status) {
     1 => s.bookCardStatusReading(pct),
     2 => s.statusFinished,
-    3 => s.bookCardStatusAbandoned(book.readPages, book.totalPages),
-    _ => s.bookCardStatusPending(book.totalPages),
+    3 => book.usesPages
+        ? s.bookCardStatusAbandoned(book.readPages, book.totalPages)
+        : s.bookCardStatusAbandonedPercent(pct),
+    _ => switch (book.unit) {
+        ProgressUnit.pages => s.bookCardStatusPending(book.totalPages),
+        ProgressUnit.minutes when book.totalPages > 0 => s.bookCardStatusPendingTime(book.unit.short(book.totalPages)),
+        _ => s.statusPending,
+      },
   };
 }
 
-double _progress(Book b) => b.totalPages > 0 ? (b.readPages / b.totalPages).clamp(0.0, 1.0) : 0.0;
+/// Icono del formato junto al estado (los libros en papel no llevan).
+class _FormatIcon extends StatelessWidget {
+  final Book book;
+  final Color color;
+  final double size;
+  const _FormatIcon(this.book, {required this.color, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final format = book.bookFormat;
+    if (format == BookFormat.paper) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Icon(format.icon, size: size, color: color, semanticLabel: format.label(context.l10n)),
+    );
+  }
+}
 
 void _openEditSheet(BuildContext context, Book book) {
   HapticFeedback.mediumImpact();
@@ -90,6 +113,7 @@ class BookCard extends StatelessWidget {
                     const SizedBox(height: AppSpace.xs),
                     Row(
                       children: [
+                        _FormatIcon(book, color: statusColor, size: 14),
                         Flexible(
                           child: Text(
                             bookStatusLine(book, context.l10n),
@@ -109,7 +133,7 @@ class BookCard extends StatelessWidget {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(2),
                         child: LinearProgressIndicator(
-                          value: _progress(book),
+                          value: book.progress,
                           minHeight: 4,
                           color: app.accent,
                           backgroundColor: cs.surfaceContainerHighest,
@@ -174,7 +198,7 @@ class BookGridTile extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(2),
                       child: LinearProgressIndicator(
-                        value: _progress(book),
+                        value: book.progress,
                         minHeight: 4,
                         color: app.accent,
                         backgroundColor: Colors.black.withValues(alpha: 0.35),
@@ -196,20 +220,27 @@ class BookGridTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          if (book.status == 2 && (book.rating ?? 0) > 0)
-            RatingStars(rating: book.rating!, size: 12)
-          else
-            Text(
-              switch (book.status) {
-                1 => bookStatusLine(book, context.l10n),
-                2 => context.l10n.statusFinished,
-                3 => context.l10n.statusAbandoned,
-                _ => context.l10n.statusPending,
-              },
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(color: statusColor, letterSpacing: 0.2),
-            ),
+          Row(
+            children: [
+              _FormatIcon(book, color: statusColor, size: 12),
+              if (book.status == 2 && (book.rating ?? 0) > 0)
+                RatingStars(rating: book.rating!, size: 12)
+              else
+                Flexible(
+                  child: Text(
+                    switch (book.status) {
+                      1 => bookStatusLine(book, context.l10n),
+                      2 => context.l10n.statusFinished,
+                      3 => context.l10n.statusAbandoned,
+                      _ => context.l10n.statusPending,
+                    },
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(color: statusColor, letterSpacing: 0.2),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

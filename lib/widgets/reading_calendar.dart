@@ -354,7 +354,7 @@ class _ReadingCalendarState extends State<ReadingCalendar> {
                 context.l10n.calendarPagesLabel(summary.pages)),
           ],
         ),
-        if (best != null) ...[
+        if (best != null && (best.seconds > 0 || best.pages > 0)) ...[
           const SizedBox(height: AppSpace.sm),
           Text(
             context.l10n.calendarBestDay(
@@ -395,7 +395,10 @@ class _ReadingCalendarState extends State<ReadingCalendar> {
             Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
             if (reading != null && reading.hasReading)
               Text(
-                '${formatReadingDuration(reading.seconds)} · ${context.l10n.calendarPagesShort(reading.pages)}',
+                [
+                  if (reading.seconds > 0) formatReadingDuration(reading.seconds),
+                  if (reading.pages > 0) context.l10n.calendarPagesShort(reading.pages),
+                ].join(' · '),
                 style: theme.textTheme.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
               ),
           ],

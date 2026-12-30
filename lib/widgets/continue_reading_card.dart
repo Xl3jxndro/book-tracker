@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../providers/continue_reading_provider.dart';
+import '../services/book_format.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import 'book_card.dart';
@@ -22,12 +23,14 @@ class ContinueReadingCard extends StatelessWidget {
     final cs = context.cs;
     final app = context.app;
     final book = item.book;
-    final progress = book.totalPages > 0 ? (book.readPages / book.totalPages).clamp(0.0, 1.0) : 0.0;
-    final pct = (progress * 100).toInt();
+    final progress = book.progress;
+    final pct = book.progressPercent;
     final l10n = context.l10n;
     final label = item.inSession
         ? l10n.homeContinueInSession
-        : (book.status == 0 ? l10n.homeContinueStart : l10n.homeContinueReading);
+        : book.isAudiobook
+            ? (book.status == 0 ? l10n.homeContinueStartListening : l10n.homeContinueListening)
+            : (book.status == 0 ? l10n.homeContinueStart : l10n.homeContinueReading);
 
     return Material(
       color: cs.surfaceContainerLow,
@@ -65,9 +68,14 @@ class ContinueReadingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      book.totalPages > 0
-                          ? l10n.homeContinueProgress(pct, book.readPages, book.totalPages)
-                          : l10n.homeContinuePages(book.readPages),
+                      switch (book.unit) {
+                        ProgressUnit.pages => book.totalPages > 0
+                            ? l10n.homeContinueProgress(pct, book.readPages, book.totalPages)
+                            : l10n.homeContinuePages(book.readPages),
+                        ProgressUnit.percent => '$pct%',
+                        ProgressUnit.minutes => l10n.homeContinueProgressTime(
+                            pct, book.unit.short(book.readPages), book.unit.short(book.totalPages)),
+                      },
                       style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                     ),
                   ],

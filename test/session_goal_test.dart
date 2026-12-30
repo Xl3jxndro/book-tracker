@@ -93,7 +93,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'session_goal_last_minutes': 30});
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
-    const book = Book(id: 1, title: 'Satanás', author: 'Mario Mendoza', totalPages: 285, readPages: 40, totalReadTime: 0, status: 1);
+    const book = Book(format: 0, progressUnit: 0, id: 1, title: 'Satanás', author: 'Mario Mendoza', totalPages: 285, readPages: 40, totalReadTime: 0, status: 1);
 
     await tester.pumpWidget(ProviderScope(
       overrides: [databaseProvider.overrideWithValue(db)],

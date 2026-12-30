@@ -1879,5 +1879,234 @@
   "achievementUnbreakableName": "Inquebrantable",
   "achievementUnbreakableDesc": "Racha de 365 días",
   "achievementLibraryMasterName": "Maestro de Biblioteca",
-  "achievementLibraryMasterDesc": "250 libros completados"
+  "achievementLibraryMasterDesc": "250 libros completados",
+  "formatPaper": "Papel",
+  "formatEbook": "Ebook",
+  "formatAudiobook": "Audiolibro",
+  "progressTimeOfTotal": "{read} de {total}",
+  "@progressTimeOfTotal": {
+    "placeholders": {
+      "read": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "progressHours": "Horas",
+  "progressMinutes": "Minutos",
+  "progressWhatPercent": "¿En qué porcentaje vas?",
+  "progressWhatTime": "¿En qué minuto vas?",
+  "progressWhatPercentStopped": "¿En qué porcentaje quedaste?",
+  "progressWhatTimeStopped": "¿En qué minuto quedaste?",
+  "progressEnterPercent": "Escribe un porcentaje",
+  "progressEnterTime": "Escribe el tiempo",
+  "progressCannotExceed": "No puede superar {total}",
+  "@progressCannotExceed": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsShareTextPercent": "📖 *Estoy leyendo:* {title}\n✍️ *Autor:* {author}\n📊 *Progreso:* {percent}%\n\n✨ Compartido desde {appName}",
+  "@detailsShareTextPercent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      },
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsShareTextAudio": "🎧 *Estoy escuchando:* {title}\n✍️ *Autor:* {author}\n📊 *Progreso:* {progress}\n\n✨ Compartido desde {appName}",
+  "@detailsShareTextAudio": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      },
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsPacePercentPerHour": "{percent}%/h",
+  "@detailsPacePercentPerHour": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsTimeListened": "Escuchado",
+  "detailsAudioLeft": "Falta por escuchar",
+  "timerGoalPercent": "Porcentaje",
+  "timerGoalPosition": "Punto del audiolibro",
+  "timerUntilPositionAsk": "Hasta…",
+  "timerUntilPosition": "Hasta {position}",
+  "@timerUntilPosition": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "timerUntilWhere": "¿Hasta dónde?",
+  "timerReachPosition": "Llegar a",
+  "timerAlreadyAt": "Ya vas por {position}",
+  "@timerAlreadyAt": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "timerGoalPositionLabel": "Meta: hasta {position}",
+  "@timerGoalPositionLabel": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "timerPositionGoalMet": "🎯 ¡Meta cumplida: {position}!",
+  "@timerPositionGoalMet": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "timerPositionGoalMissed": "Meta: {position} · vas por {current}",
+  "@timerPositionGoalMissed": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionGoalLabelPosition": "hasta {position}",
+  "@sessionGoalLabelPosition": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "notePercentLabel": "Porcentaje del libro",
+  "noteTimeLabel": "Momento del audiolibro",
+  "reviewSummaryAudio": "audiolibro de {duration}",
+  "@reviewSummaryAudio": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "homeContinueStartListening": "EMPEZAR A ESCUCHAR",
+  "homeContinueListening": "CONTINUAR ESCUCHANDO",
+  "homeContinueProgressTime": "{percent}% · {read} de {total}",
+  "@homeContinueProgressTime": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "read": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookFormat": "Formato",
+  "addBookMeasureBy": "Medir el avance por",
+  "addBookByPages": "Páginas",
+  "addBookByPercent": "Porcentaje",
+  "addBookDuration": "Duración del audiolibro",
+  "addBookDurationRequired": "Indica la duración",
+  "addBookMinutesInvalid": "De 0 a 59",
+  "addBookAlreadyListened": "Ya escuchaste {time}",
+  "@addBookAlreadyListened": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookFormatChangeNote": "Tu avance se pasará a la nueva medida: de {before} a {after}.",
+  "@addBookFormatChangeNote": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "bookCardStatusPendingTime": "Pendiente · {duration}",
+  "@bookCardStatusPendingTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "bookCardStatusAbandonedPercent": "Abandonado · {percent}%",
+  "@bookCardStatusAbandonedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "statsByFormat": "Leídos por formato",
+  "statsFormatPaper": "{count, plural, =1{en papel} other{en papel}}",
+  "@statsFormatPaper": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsFormatEbook": "{count, plural, =1{ebook} other{ebooks}}",
+  "@statsFormatEbook": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsFormatAudiobook": "{count, plural, =1{audiolibro} other{audiolibros}}",
+  "@statsFormatAudiobook": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whatsNew160FormatsTitle": "Papel, ebook y audiolibro",
+  "whatsNew160FormatsText": "Elige el formato de cada libro. Tus libros de siempre quedan en papel, sin cambios.",
+  "whatsNew160AudioTitle": "Audiolibros por tiempo",
+  "whatsNew160AudioText": "Guarda en qué minuto quedaste, sin inventar páginas. Y los ebooks, por páginas o porcentaje.",
+  "whatsNew160FilterTitle": "Tu biblioteca por formato",
+  "whatsNew160FilterText": "Filtra por formato y mira en Estadísticas cuántos has terminado de cada uno."
 }

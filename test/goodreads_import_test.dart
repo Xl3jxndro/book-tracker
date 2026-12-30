@@ -39,7 +39,7 @@ String _row({
 String _csv(List<String> rows) => '$_header\n${rows.join('\n')}\n';
 
 Book _existing(int id, String title, String author) =>
-    Book(id: id, title: title, author: author, totalPages: 100, readPages: 0, totalReadTime: 0, status: 0);
+    Book(format: 0, progressUnit: 0, id: id, title: title, author: author, totalPages: 100, readPages: 0, totalReadTime: 0, status: 0);
 
 void main() {
   group('lector de CSV', () {

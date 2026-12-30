@@ -18,10 +18,10 @@ const _v8Schema = [
 ];
 
 Book _book(int id, String title, String author) =>
-    Book(id: id, title: title, author: author, totalPages: 100, readPages: 0, totalReadTime: 0, status: 0);
+    Book(format: 0, progressUnit: 0, id: id, title: title, author: author, totalPages: 100, readPages: 0, totalReadTime: 0, status: 0);
 
 NoteWithBook _q(int id, String content, Book book, {bool fav = false, int? page}) => NoteWithBook(
-      Note(id: id, bookId: book.id, content: content, pageNumber: page, createdAt: DateTime(2026, 1, id), isFavorite: fav),
+      Note(pageUnit: 0, id: id, bookId: book.id, content: content, pageNumber: page, createdAt: DateTime(2026, 1, id), isFavorite: fav),
       book,
     );
 
@@ -47,7 +47,7 @@ void main() {
     expect(notes.every((n) => !n.isFavorite), isTrue);
     expect(notes.firstWhere((n) => n.content == 'Una cita').pageNumber, 12);
     expect((await db.select(db.books).get()).single.title, 'Satanás');
-    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 9);
+    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 10);
   });
 
   test('todas las citas con su libro, la más reciente primero, y marcar favorita', () async {
@@ -100,7 +100,7 @@ void main() {
 
   testWidgets('la tarjeta de cita no se desborda con una cita de 1000 caracteres', (tester) async {
     final book = _book(1, 'Un título bastante largo para una tarjeta de cita compartida', 'Autor con nombre largo');
-    final note = Note(id: 1, bookId: 1, content: 'palabra ' * 125, pageNumber: 123, createdAt: DateTime(2026), isFavorite: true);
+    final note = Note(pageUnit: 0, id: 1, bookId: 1, content: 'palabra ' * 125, pageNumber: 123, createdAt: DateTime(2026), isFavorite: true);
     await tester.binding.setSurfaceSize(const Size(500, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(home: Center(child: QuoteShareCard(book: book, note: note, accent: Colors.indigo))));

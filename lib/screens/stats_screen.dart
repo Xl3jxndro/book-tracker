@@ -17,6 +17,7 @@ import '../services/ad_helper.dart';
 import '../services/streak.dart';
 import '../services/streak_save.dart';
 import '../providers/streak_save_provider.dart';
+import '../services/book_format.dart';
 import '../services/year_summary.dart';
 import '../services/reading_challenge.dart';
 import '../providers/yearly_goal_provider.dart';
@@ -90,7 +91,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final completedBooks = ReadingChallenge.finishedCount(books);
     // Las sesiones guardan el historial (no se pierde al "Releer"), pero los datos
     // anteriores a que existieran pueden estar solo en el libro: tomamos el mayor.
-    final pagesFromBooks = books.fold<int>(0, (sum, b) => sum + b.readPages);
+    final pagesFromBooks = books.fold<int>(0, (sum, b) => b.usesPages ? sum + b.readPages : sum);
     final pagesFromSessions = sessions.fold<int>(0, (sum, s) => sum + s.pagesRead);
     final totalPagesRead = math.max(pagesFromBooks, pagesFromSessions);
     final totalSeconds = sessions.fold<int>(0, (sum, s) => sum + s.seconds);
@@ -138,6 +139,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
         ),
         const SizedBox(height: AppSpace.sm),
+        // Solo si hay libros en más formatos que papel
+        if (completedBooks > 0 && books.any((b) => b.bookFormat != BookFormat.paper)) ...[
+          _buildFormatsTile(countByFormat(ReadingChallenge.finishedBooks(books)), theme),
+          const SizedBox(height: AppSpace.sm),
+        ],
         ReadingChallengeCard(books: books),
         const SizedBox(height: AppSpace.sm),
         _tile(child: _buildMonthlyActivityChart(sessions, isDark)),
@@ -168,6 +174,44 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         NativeAdCard(adUnitId: AdHelper.statsNativeAdUnitId, margin: const EdgeInsets.only(top: AppSpace.md)),
       ],
     ));
+  }
+
+  /// "8 en papel · 3 ebooks · 5 audiolibros": los terminados de cada formato.
+  Widget _buildFormatsTile(Map<BookFormat, int> counts, ThemeData theme) {
+    final l10n = context.l10n;
+    return _tile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.statsByFormat, style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpace.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final MapEntry(key: format, value: count) in counts.entries)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(format.icon, size: 20, color: context.app.accent),
+                      const SizedBox(height: 6),
+                      Text('$count', style: theme.textTheme.titleLarge),
+                      Text(
+                        switch (format) {
+                          BookFormat.paper => l10n.statsFormatPaper(count),
+                          BookFormat.ebook => l10n.statsFormatEbook(count),
+                          BookFormat.audiobook => l10n.statsFormatAudiobook(count),
+                        },
+                        style: theme.textTheme.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   /// Bloque del mosaico.

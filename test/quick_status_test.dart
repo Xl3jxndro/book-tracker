@@ -4,7 +4,7 @@ import 'package:book_tracker/services/quick_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Book _b(int status, {int read = 20, DateTime? started, DateTime? finished}) => Book(
-    id: 1, title: 'L', author: 'A', totalPages: 100, readPages: read, totalReadTime: 0, status: status,
+    format: 0, progressUnit: 0, id: 1, title: 'L', author: 'A', totalPages: 100, readPages: read, totalReadTime: 0, status: status,
     startedAt: started, finishedAt: finished);
 
 void main() {

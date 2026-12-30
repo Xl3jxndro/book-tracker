@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('formulario de nota: guardar queda sobre la barra de navegación', (tester) async {
     _phone(tester, const Size(400, 800), const FakeViewPadding(top: 24, bottom: _navBar));
-    final note = Note(id: 1, bookId: 1, content: 'Original', createdAt: DateTime(2026), isFavorite: false);
+    final note = Note(pageUnit: 0, id: 1, bookId: 1, content: 'Original', createdAt: DateTime(2026), isFavorite: false);
     await openSheet(tester, AddNoteSheet(bookId: 1, voiceService: VoiceService(), noteToEdit: note));
     expect(tester.getRect(find.text('Guardar cambios')).bottom, lessThan(800 - _navBar - 24));
   });
@@ -64,10 +64,10 @@ void main() {
 
   testWidgets('Mis citas: la lista deja libre la barra de navegación al final', (tester) async {
     _phone(tester, const Size(600, 800), const FakeViewPadding(top: 24, bottom: _navBar));
-    final book = Book(id: 1, title: 'Dune', author: 'Herbert', totalPages: 100, readPages: 0, totalReadTime: 0, status: 0);
+    final book = Book(format: 0, progressUnit: 0, id: 1, title: 'Dune', author: 'Herbert', totalPages: 100, readPages: 0, totalReadTime: 0, status: 0);
     final quotes = [
       for (var i = 1; i <= 2; i++)
-        NoteWithBook(Note(id: i, bookId: 1, content: 'Cita $i', createdAt: DateTime(2026), isFavorite: false), book),
+        NoteWithBook(Note(pageUnit: 0, id: i, bookId: 1, content: 'Cita $i', createdAt: DateTime(2026), isFavorite: false), book),
     ];
     await tester.pumpWidget(ProviderScope(
       overrides: [notesWithBooksProvider.overrideWith((ref) => Stream.value(quotes))],

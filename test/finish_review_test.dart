@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Book _book({DateTime? startedAt, DateTime? finishedAt, int seconds = 0, int pages = 300, int? rating}) => Book(
-      id: 1,
+      format: 0, progressUnit: 0, id: 1,
       title: 'Satanás',
       author: 'Mario Mendoza',
       totalPages: pages,

@@ -147,6 +147,28 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _formatMeta = const VerificationMeta('format');
+  @override
+  late final GeneratedColumn<int> format = GeneratedColumn<int>(
+    'format',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _progressUnitMeta = const VerificationMeta(
+    'progressUnit',
+  );
+  @override
+  late final GeneratedColumn<int> progressUnit = GeneratedColumn<int>(
+    'progress_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -161,6 +183,8 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     rating,
     startedAt,
     finishedAt,
+    format,
+    progressUnit,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -252,6 +276,21 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
       );
     }
+    if (data.containsKey('format')) {
+      context.handle(
+        _formatMeta,
+        format.isAcceptableOrUnknown(data['format']!, _formatMeta),
+      );
+    }
+    if (data.containsKey('progress_unit')) {
+      context.handle(
+        _progressUnitMeta,
+        progressUnit.isAcceptableOrUnknown(
+          data['progress_unit']!,
+          _progressUnitMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -309,6 +348,14 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}finished_at'],
       ),
+      format: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}format'],
+      )!,
+      progressUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress_unit'],
+      )!,
     );
   }
 
@@ -331,6 +378,8 @@ class Book extends DataClass implements Insertable<Book> {
   final int? rating;
   final DateTime? startedAt;
   final DateTime? finishedAt;
+  final int format;
+  final int progressUnit;
   const Book({
     required this.id,
     required this.title,
@@ -344,6 +393,8 @@ class Book extends DataClass implements Insertable<Book> {
     this.rating,
     this.startedAt,
     this.finishedAt,
+    required this.format,
+    required this.progressUnit,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -370,6 +421,8 @@ class Book extends DataClass implements Insertable<Book> {
     if (!nullToAbsent || finishedAt != null) {
       map['finished_at'] = Variable<DateTime>(finishedAt);
     }
+    map['format'] = Variable<int>(format);
+    map['progress_unit'] = Variable<int>(progressUnit);
     return map;
   }
 
@@ -397,6 +450,8 @@ class Book extends DataClass implements Insertable<Book> {
       finishedAt: finishedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(finishedAt),
+      format: Value(format),
+      progressUnit: Value(progressUnit),
     );
   }
 
@@ -418,6 +473,8 @@ class Book extends DataClass implements Insertable<Book> {
       rating: serializer.fromJson<int?>(json['rating']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
       finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
+      format: serializer.fromJson<int>(json['format']),
+      progressUnit: serializer.fromJson<int>(json['progressUnit']),
     );
   }
   @override
@@ -436,6 +493,8 @@ class Book extends DataClass implements Insertable<Book> {
       'rating': serializer.toJson<int?>(rating),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
       'finishedAt': serializer.toJson<DateTime?>(finishedAt),
+      'format': serializer.toJson<int>(format),
+      'progressUnit': serializer.toJson<int>(progressUnit),
     };
   }
 
@@ -452,6 +511,8 @@ class Book extends DataClass implements Insertable<Book> {
     Value<int?> rating = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
     Value<DateTime?> finishedAt = const Value.absent(),
+    int? format,
+    int? progressUnit,
   }) => Book(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -465,6 +526,8 @@ class Book extends DataClass implements Insertable<Book> {
     rating: rating.present ? rating.value : this.rating,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+    format: format ?? this.format,
+    progressUnit: progressUnit ?? this.progressUnit,
   );
   Book copyWithCompanion(BooksCompanion data) {
     return Book(
@@ -486,6 +549,10 @@ class Book extends DataClass implements Insertable<Book> {
       finishedAt: data.finishedAt.present
           ? data.finishedAt.value
           : this.finishedAt,
+      format: data.format.present ? data.format.value : this.format,
+      progressUnit: data.progressUnit.present
+          ? data.progressUnit.value
+          : this.progressUnit,
     );
   }
 
@@ -503,7 +570,9 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('coverUrl: $coverUrl, ')
           ..write('rating: $rating, ')
           ..write('startedAt: $startedAt, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('format: $format, ')
+          ..write('progressUnit: $progressUnit')
           ..write(')'))
         .toString();
   }
@@ -522,6 +591,8 @@ class Book extends DataClass implements Insertable<Book> {
     rating,
     startedAt,
     finishedAt,
+    format,
+    progressUnit,
   );
   @override
   bool operator ==(Object other) =>
@@ -538,7 +609,9 @@ class Book extends DataClass implements Insertable<Book> {
           other.coverUrl == this.coverUrl &&
           other.rating == this.rating &&
           other.startedAt == this.startedAt &&
-          other.finishedAt == this.finishedAt);
+          other.finishedAt == this.finishedAt &&
+          other.format == this.format &&
+          other.progressUnit == this.progressUnit);
 }
 
 class BooksCompanion extends UpdateCompanion<Book> {
@@ -554,6 +627,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<int?> rating;
   final Value<DateTime?> startedAt;
   final Value<DateTime?> finishedAt;
+  final Value<int> format;
+  final Value<int> progressUnit;
   const BooksCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -567,6 +642,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.rating = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.format = const Value.absent(),
+    this.progressUnit = const Value.absent(),
   });
   BooksCompanion.insert({
     this.id = const Value.absent(),
@@ -581,6 +658,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.rating = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.format = const Value.absent(),
+    this.progressUnit = const Value.absent(),
   }) : title = Value(title),
        author = Value(author),
        totalPages = Value(totalPages);
@@ -597,6 +676,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<int>? rating,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? finishedAt,
+    Expression<int>? format,
+    Expression<int>? progressUnit,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -611,6 +692,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (rating != null) 'rating': rating,
       if (startedAt != null) 'started_at': startedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
+      if (format != null) 'format': format,
+      if (progressUnit != null) 'progress_unit': progressUnit,
     });
   }
 
@@ -627,6 +710,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<int?>? rating,
     Value<DateTime?>? startedAt,
     Value<DateTime?>? finishedAt,
+    Value<int>? format,
+    Value<int>? progressUnit,
   }) {
     return BooksCompanion(
       id: id ?? this.id,
@@ -641,6 +726,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
       rating: rating ?? this.rating,
       startedAt: startedAt ?? this.startedAt,
       finishedAt: finishedAt ?? this.finishedAt,
+      format: format ?? this.format,
+      progressUnit: progressUnit ?? this.progressUnit,
     );
   }
 
@@ -683,6 +770,12 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (finishedAt.present) {
       map['finished_at'] = Variable<DateTime>(finishedAt.value);
     }
+    if (format.present) {
+      map['format'] = Variable<int>(format.value);
+    }
+    if (progressUnit.present) {
+      map['progress_unit'] = Variable<int>(progressUnit.value);
+    }
     return map;
   }
 
@@ -700,7 +793,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('coverUrl: $coverUrl, ')
           ..write('rating: $rating, ')
           ..write('startedAt: $startedAt, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('format: $format, ')
+          ..write('progressUnit: $progressUnit')
           ..write(')'))
         .toString();
   }
@@ -789,6 +884,18 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pageUnitMeta = const VerificationMeta(
+    'pageUnit',
+  );
+  @override
+  late final GeneratedColumn<int> pageUnit = GeneratedColumn<int>(
+    'page_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -797,6 +904,7 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     pageNumber,
     createdAt,
     isFavorite,
+    pageUnit,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -847,6 +955,12 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
         isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
       );
     }
+    if (data.containsKey('page_unit')) {
+      context.handle(
+        _pageUnitMeta,
+        pageUnit.isAcceptableOrUnknown(data['page_unit']!, _pageUnitMeta),
+      );
+    }
     return context;
   }
 
@@ -880,6 +994,10 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_favorite'],
       )!,
+      pageUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_unit'],
+      )!,
     );
   }
 
@@ -896,6 +1014,7 @@ class Note extends DataClass implements Insertable<Note> {
   final int? pageNumber;
   final DateTime createdAt;
   final bool isFavorite;
+  final int pageUnit;
   const Note({
     required this.id,
     required this.bookId,
@@ -903,6 +1022,7 @@ class Note extends DataClass implements Insertable<Note> {
     this.pageNumber,
     required this.createdAt,
     required this.isFavorite,
+    required this.pageUnit,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -915,6 +1035,7 @@ class Note extends DataClass implements Insertable<Note> {
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['is_favorite'] = Variable<bool>(isFavorite);
+    map['page_unit'] = Variable<int>(pageUnit);
     return map;
   }
 
@@ -928,6 +1049,7 @@ class Note extends DataClass implements Insertable<Note> {
           : Value(pageNumber),
       createdAt: Value(createdAt),
       isFavorite: Value(isFavorite),
+      pageUnit: Value(pageUnit),
     );
   }
 
@@ -943,6 +1065,7 @@ class Note extends DataClass implements Insertable<Note> {
       pageNumber: serializer.fromJson<int?>(json['pageNumber']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
+      pageUnit: serializer.fromJson<int>(json['pageUnit']),
     );
   }
   @override
@@ -955,6 +1078,7 @@ class Note extends DataClass implements Insertable<Note> {
       'pageNumber': serializer.toJson<int?>(pageNumber),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'isFavorite': serializer.toJson<bool>(isFavorite),
+      'pageUnit': serializer.toJson<int>(pageUnit),
     };
   }
 
@@ -965,6 +1089,7 @@ class Note extends DataClass implements Insertable<Note> {
     Value<int?> pageNumber = const Value.absent(),
     DateTime? createdAt,
     bool? isFavorite,
+    int? pageUnit,
   }) => Note(
     id: id ?? this.id,
     bookId: bookId ?? this.bookId,
@@ -972,6 +1097,7 @@ class Note extends DataClass implements Insertable<Note> {
     pageNumber: pageNumber.present ? pageNumber.value : this.pageNumber,
     createdAt: createdAt ?? this.createdAt,
     isFavorite: isFavorite ?? this.isFavorite,
+    pageUnit: pageUnit ?? this.pageUnit,
   );
   Note copyWithCompanion(NotesCompanion data) {
     return Note(
@@ -985,6 +1111,7 @@ class Note extends DataClass implements Insertable<Note> {
       isFavorite: data.isFavorite.present
           ? data.isFavorite.value
           : this.isFavorite,
+      pageUnit: data.pageUnit.present ? data.pageUnit.value : this.pageUnit,
     );
   }
 
@@ -996,14 +1123,22 @@ class Note extends DataClass implements Insertable<Note> {
           ..write('content: $content, ')
           ..write('pageNumber: $pageNumber, ')
           ..write('createdAt: $createdAt, ')
-          ..write('isFavorite: $isFavorite')
+          ..write('isFavorite: $isFavorite, ')
+          ..write('pageUnit: $pageUnit')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, bookId, content, pageNumber, createdAt, isFavorite);
+  int get hashCode => Object.hash(
+    id,
+    bookId,
+    content,
+    pageNumber,
+    createdAt,
+    isFavorite,
+    pageUnit,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1013,7 +1148,8 @@ class Note extends DataClass implements Insertable<Note> {
           other.content == this.content &&
           other.pageNumber == this.pageNumber &&
           other.createdAt == this.createdAt &&
-          other.isFavorite == this.isFavorite);
+          other.isFavorite == this.isFavorite &&
+          other.pageUnit == this.pageUnit);
 }
 
 class NotesCompanion extends UpdateCompanion<Note> {
@@ -1023,6 +1159,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
   final Value<int?> pageNumber;
   final Value<DateTime> createdAt;
   final Value<bool> isFavorite;
+  final Value<int> pageUnit;
   const NotesCompanion({
     this.id = const Value.absent(),
     this.bookId = const Value.absent(),
@@ -1030,6 +1167,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.pageNumber = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.isFavorite = const Value.absent(),
+    this.pageUnit = const Value.absent(),
   });
   NotesCompanion.insert({
     this.id = const Value.absent(),
@@ -1038,6 +1176,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.pageNumber = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.isFavorite = const Value.absent(),
+    this.pageUnit = const Value.absent(),
   }) : bookId = Value(bookId),
        content = Value(content);
   static Insertable<Note> custom({
@@ -1047,6 +1186,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Expression<int>? pageNumber,
     Expression<DateTime>? createdAt,
     Expression<bool>? isFavorite,
+    Expression<int>? pageUnit,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1055,6 +1195,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
       if (pageNumber != null) 'page_number': pageNumber,
       if (createdAt != null) 'created_at': createdAt,
       if (isFavorite != null) 'is_favorite': isFavorite,
+      if (pageUnit != null) 'page_unit': pageUnit,
     });
   }
 
@@ -1065,6 +1206,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Value<int?>? pageNumber,
     Value<DateTime>? createdAt,
     Value<bool>? isFavorite,
+    Value<int>? pageUnit,
   }) {
     return NotesCompanion(
       id: id ?? this.id,
@@ -1073,6 +1215,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
       pageNumber: pageNumber ?? this.pageNumber,
       createdAt: createdAt ?? this.createdAt,
       isFavorite: isFavorite ?? this.isFavorite,
+      pageUnit: pageUnit ?? this.pageUnit,
     );
   }
 
@@ -1097,6 +1240,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     if (isFavorite.present) {
       map['is_favorite'] = Variable<bool>(isFavorite.value);
     }
+    if (pageUnit.present) {
+      map['page_unit'] = Variable<int>(pageUnit.value);
+    }
     return map;
   }
 
@@ -1108,7 +1254,8 @@ class NotesCompanion extends UpdateCompanion<Note> {
           ..write('content: $content, ')
           ..write('pageNumber: $pageNumber, ')
           ..write('createdAt: $createdAt, ')
-          ..write('isFavorite: $isFavorite')
+          ..write('isFavorite: $isFavorite, ')
+          ..write('pageUnit: $pageUnit')
           ..write(')'))
         .toString();
   }
@@ -1505,6 +1652,8 @@ typedef $$BooksTableCreateCompanionBuilder =
       Value<int?> rating,
       Value<DateTime?> startedAt,
       Value<DateTime?> finishedAt,
+      Value<int> format,
+      Value<int> progressUnit,
     });
 typedef $$BooksTableUpdateCompanionBuilder =
     BooksCompanion Function({
@@ -1520,6 +1669,8 @@ typedef $$BooksTableUpdateCompanionBuilder =
       Value<int?> rating,
       Value<DateTime?> startedAt,
       Value<DateTime?> finishedAt,
+      Value<int> format,
+      Value<int> progressUnit,
     });
 
 final class $$BooksTableReferences
@@ -1631,6 +1782,16 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get progressUnit => $composableBuilder(
+    column: $table.progressUnit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1753,6 +1914,16 @@ class $$BooksTableOrderingComposer
     column: $table.finishedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get progressUnit => $composableBuilder(
+    column: $table.progressUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BooksTableAnnotationComposer
@@ -1803,6 +1974,14 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get format =>
+      $composableBuilder(column: $table.format, builder: (column) => column);
+
+  GeneratedColumn<int> get progressUnit => $composableBuilder(
+    column: $table.progressUnit,
     builder: (column) => column,
   );
 
@@ -1897,6 +2076,8 @@ class $$BooksTableTableManager
                 Value<int?> rating = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
+                Value<int> format = const Value.absent(),
+                Value<int> progressUnit = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
                 title: title,
@@ -1910,6 +2091,8 @@ class $$BooksTableTableManager
                 rating: rating,
                 startedAt: startedAt,
                 finishedAt: finishedAt,
+                format: format,
+                progressUnit: progressUnit,
               ),
           createCompanionCallback:
               ({
@@ -1925,6 +2108,8 @@ class $$BooksTableTableManager
                 Value<int?> rating = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
+                Value<int> format = const Value.absent(),
+                Value<int> progressUnit = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
                 title: title,
@@ -1938,6 +2123,8 @@ class $$BooksTableTableManager
                 rating: rating,
                 startedAt: startedAt,
                 finishedAt: finishedAt,
+                format: format,
+                progressUnit: progressUnit,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -2024,6 +2211,7 @@ typedef $$NotesTableCreateCompanionBuilder =
       Value<int?> pageNumber,
       Value<DateTime> createdAt,
       Value<bool> isFavorite,
+      Value<int> pageUnit,
     });
 typedef $$NotesTableUpdateCompanionBuilder =
     NotesCompanion Function({
@@ -2033,6 +2221,7 @@ typedef $$NotesTableUpdateCompanionBuilder =
       Value<int?> pageNumber,
       Value<DateTime> createdAt,
       Value<bool> isFavorite,
+      Value<int> pageUnit,
     });
 
 final class $$NotesTableReferences
@@ -2087,6 +2276,11 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<bool> get isFavorite => $composableBuilder(
     column: $table.isFavorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pageUnit => $composableBuilder(
+    column: $table.pageUnit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2148,6 +2342,11 @@ class $$NotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get pageUnit => $composableBuilder(
+    column: $table.pageUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BooksTableOrderingComposer get bookId {
     final $$BooksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2199,6 +2398,9 @@ class $$NotesTableAnnotationComposer
     column: $table.isFavorite,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get pageUnit =>
+      $composableBuilder(column: $table.pageUnit, builder: (column) => column);
 
   $$BooksTableAnnotationComposer get bookId {
     final $$BooksTableAnnotationComposer composer = $composerBuilder(
@@ -2258,6 +2460,7 @@ class $$NotesTableTableManager
                 Value<int?> pageNumber = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
+                Value<int> pageUnit = const Value.absent(),
               }) => NotesCompanion(
                 id: id,
                 bookId: bookId,
@@ -2265,6 +2468,7 @@ class $$NotesTableTableManager
                 pageNumber: pageNumber,
                 createdAt: createdAt,
                 isFavorite: isFavorite,
+                pageUnit: pageUnit,
               ),
           createCompanionCallback:
               ({
@@ -2274,6 +2478,7 @@ class $$NotesTableTableManager
                 Value<int?> pageNumber = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
+                Value<int> pageUnit = const Value.absent(),
               }) => NotesCompanion.insert(
                 id: id,
                 bookId: bookId,
@@ -2281,6 +2486,7 @@ class $$NotesTableTableManager
                 pageNumber: pageNumber,
                 createdAt: createdAt,
                 isFavorite: isFavorite,
+                pageUnit: pageUnit,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -4813,6 +4813,352 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'250 libros completados'**
   String get achievementLibraryMasterDesc;
+
+  /// No description provided for @formatPaper.
+  ///
+  /// In es, this message translates to:
+  /// **'Papel'**
+  String get formatPaper;
+
+  /// No description provided for @formatEbook.
+  ///
+  /// In es, this message translates to:
+  /// **'Ebook'**
+  String get formatEbook;
+
+  /// No description provided for @formatAudiobook.
+  ///
+  /// In es, this message translates to:
+  /// **'Audiolibro'**
+  String get formatAudiobook;
+
+  /// No description provided for @progressTimeOfTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'{read} de {total}'**
+  String progressTimeOfTotal(String read, String total);
+
+  /// No description provided for @progressHours.
+  ///
+  /// In es, this message translates to:
+  /// **'Horas'**
+  String get progressHours;
+
+  /// No description provided for @progressMinutes.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos'**
+  String get progressMinutes;
+
+  /// No description provided for @progressWhatPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En qué porcentaje vas?'**
+  String get progressWhatPercent;
+
+  /// No description provided for @progressWhatTime.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En qué minuto vas?'**
+  String get progressWhatTime;
+
+  /// No description provided for @progressWhatPercentStopped.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En qué porcentaje quedaste?'**
+  String get progressWhatPercentStopped;
+
+  /// No description provided for @progressWhatTimeStopped.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En qué minuto quedaste?'**
+  String get progressWhatTimeStopped;
+
+  /// No description provided for @progressEnterPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un porcentaje'**
+  String get progressEnterPercent;
+
+  /// No description provided for @progressEnterTime.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el tiempo'**
+  String get progressEnterTime;
+
+  /// No description provided for @progressCannotExceed.
+  ///
+  /// In es, this message translates to:
+  /// **'No puede superar {total}'**
+  String progressCannotExceed(String total);
+
+  /// No description provided for @detailsShareTextPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'📖 *Estoy leyendo:* {title}\n✍️ *Autor:* {author}\n📊 *Progreso:* {percent}%\n\n✨ Compartido desde {appName}'**
+  String detailsShareTextPercent(
+    String title,
+    String author,
+    int percent,
+    String appName,
+  );
+
+  /// No description provided for @detailsShareTextAudio.
+  ///
+  /// In es, this message translates to:
+  /// **'🎧 *Estoy escuchando:* {title}\n✍️ *Autor:* {author}\n📊 *Progreso:* {progress}\n\n✨ Compartido desde {appName}'**
+  String detailsShareTextAudio(
+    String title,
+    String author,
+    String progress,
+    String appName,
+  );
+
+  /// No description provided for @detailsPacePercentPerHour.
+  ///
+  /// In es, this message translates to:
+  /// **'{percent}%/h'**
+  String detailsPacePercentPerHour(String percent);
+
+  /// No description provided for @detailsTimeListened.
+  ///
+  /// In es, this message translates to:
+  /// **'Escuchado'**
+  String get detailsTimeListened;
+
+  /// No description provided for @detailsAudioLeft.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta por escuchar'**
+  String get detailsAudioLeft;
+
+  /// No description provided for @timerGoalPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Porcentaje'**
+  String get timerGoalPercent;
+
+  /// No description provided for @timerGoalPosition.
+  ///
+  /// In es, this message translates to:
+  /// **'Punto del audiolibro'**
+  String get timerGoalPosition;
+
+  /// No description provided for @timerUntilPositionAsk.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta…'**
+  String get timerUntilPositionAsk;
+
+  /// No description provided for @timerUntilPosition.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta {position}'**
+  String timerUntilPosition(String position);
+
+  /// No description provided for @timerUntilWhere.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Hasta dónde?'**
+  String get timerUntilWhere;
+
+  /// No description provided for @timerReachPosition.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegar a'**
+  String get timerReachPosition;
+
+  /// No description provided for @timerAlreadyAt.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya vas por {position}'**
+  String timerAlreadyAt(String position);
+
+  /// No description provided for @timerGoalPositionLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta: hasta {position}'**
+  String timerGoalPositionLabel(String position);
+
+  /// No description provided for @timerPositionGoalMet.
+  ///
+  /// In es, this message translates to:
+  /// **'🎯 ¡Meta cumplida: {position}!'**
+  String timerPositionGoalMet(String position);
+
+  /// No description provided for @timerPositionGoalMissed.
+  ///
+  /// In es, this message translates to:
+  /// **'Meta: {position} · vas por {current}'**
+  String timerPositionGoalMissed(String position, String current);
+
+  /// No description provided for @sessionGoalLabelPosition.
+  ///
+  /// In es, this message translates to:
+  /// **'hasta {position}'**
+  String sessionGoalLabelPosition(String position);
+
+  /// No description provided for @notePercentLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Porcentaje del libro'**
+  String get notePercentLabel;
+
+  /// No description provided for @noteTimeLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Momento del audiolibro'**
+  String get noteTimeLabel;
+
+  /// No description provided for @reviewSummaryAudio.
+  ///
+  /// In es, this message translates to:
+  /// **'audiolibro de {duration}'**
+  String reviewSummaryAudio(String duration);
+
+  /// No description provided for @homeContinueStartListening.
+  ///
+  /// In es, this message translates to:
+  /// **'EMPEZAR A ESCUCHAR'**
+  String get homeContinueStartListening;
+
+  /// No description provided for @homeContinueListening.
+  ///
+  /// In es, this message translates to:
+  /// **'CONTINUAR ESCUCHANDO'**
+  String get homeContinueListening;
+
+  /// No description provided for @homeContinueProgressTime.
+  ///
+  /// In es, this message translates to:
+  /// **'{percent}% · {read} de {total}'**
+  String homeContinueProgressTime(int percent, String read, String total);
+
+  /// No description provided for @addBookFormat.
+  ///
+  /// In es, this message translates to:
+  /// **'Formato'**
+  String get addBookFormat;
+
+  /// No description provided for @addBookMeasureBy.
+  ///
+  /// In es, this message translates to:
+  /// **'Medir el avance por'**
+  String get addBookMeasureBy;
+
+  /// No description provided for @addBookByPages.
+  ///
+  /// In es, this message translates to:
+  /// **'Páginas'**
+  String get addBookByPages;
+
+  /// No description provided for @addBookByPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Porcentaje'**
+  String get addBookByPercent;
+
+  /// No description provided for @addBookDuration.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración del audiolibro'**
+  String get addBookDuration;
+
+  /// No description provided for @addBookDurationRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la duración'**
+  String get addBookDurationRequired;
+
+  /// No description provided for @addBookMinutesInvalid.
+  ///
+  /// In es, this message translates to:
+  /// **'De 0 a 59'**
+  String get addBookMinutesInvalid;
+
+  /// No description provided for @addBookAlreadyListened.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya escuchaste {time}'**
+  String addBookAlreadyListened(String time);
+
+  /// No description provided for @addBookFormatChangeNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu avance se pasará a la nueva medida: de {before} a {after}.'**
+  String addBookFormatChangeNote(String before, String after);
+
+  /// No description provided for @bookCardStatusPendingTime.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendiente · {duration}'**
+  String bookCardStatusPendingTime(String duration);
+
+  /// No description provided for @bookCardStatusAbandonedPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'Abandonado · {percent}%'**
+  String bookCardStatusAbandonedPercent(int percent);
+
+  /// No description provided for @statsByFormat.
+  ///
+  /// In es, this message translates to:
+  /// **'Leídos por formato'**
+  String get statsByFormat;
+
+  /// No description provided for @statsFormatPaper.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{en papel} other{en papel}}'**
+  String statsFormatPaper(int count);
+
+  /// No description provided for @statsFormatEbook.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{ebook} other{ebooks}}'**
+  String statsFormatEbook(int count);
+
+  /// No description provided for @statsFormatAudiobook.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{audiolibro} other{audiolibros}}'**
+  String statsFormatAudiobook(int count);
+
+  /// No description provided for @whatsNew160FormatsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Papel, ebook y audiolibro'**
+  String get whatsNew160FormatsTitle;
+
+  /// No description provided for @whatsNew160FormatsText.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige el formato de cada libro. Tus libros de siempre quedan en papel, sin cambios.'**
+  String get whatsNew160FormatsText;
+
+  /// No description provided for @whatsNew160AudioTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Audiolibros por tiempo'**
+  String get whatsNew160AudioTitle;
+
+  /// No description provided for @whatsNew160AudioText.
+  ///
+  /// In es, this message translates to:
+  /// **'Guarda en qué minuto quedaste, sin inventar páginas. Y los ebooks, por páginas o porcentaje.'**
+  String get whatsNew160AudioText;
+
+  /// No description provided for @whatsNew160FilterTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu biblioteca por formato'**
+  String get whatsNew160FilterTitle;
+
+  /// No description provided for @whatsNew160FilterText.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtra por formato y mira en Estadísticas cuántos has terminado de cada uno.'**
+  String get whatsNew160FilterText;
 }
 
 class _AppLocalizationsDelegate

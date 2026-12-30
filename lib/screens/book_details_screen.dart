@@ -22,8 +22,10 @@ import '../widgets/finish_review_sheet.dart';
 import '../widgets/empty_state_widget.dart';
 import '../providers/tutorial_provider.dart';
 import '../providers/daily_goal_provider.dart';
+import '../services/book_format.dart';
 import '../services/voice_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/position_field.dart';
 import '../widgets/skeleton_loader.dart';
 import '../widgets/add_book_sheet.dart';
 import '../widgets/book_card.dart';
@@ -82,7 +84,12 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   // --- LÓGICA DE COMPARTIR AVANZADA ---
   
   void _shareBook(Book book) async {
-    final text = context.l10n.detailsShareText(book.title, book.author, book.readPages, book.totalPages, appName);
+    final l10n = context.l10n;
+    final text = switch (book.unit) {
+      ProgressUnit.pages => l10n.detailsShareText(book.title, book.author, book.readPages, book.totalPages, appName),
+      ProgressUnit.percent => l10n.detailsShareTextPercent(book.title, book.author, book.progressPercent, appName),
+      ProgressUnit.minutes => l10n.detailsShareTextAudio(book.title, book.author, book.progressDetail(l10n), appName),
+    };
 
     SharePlus.instance.share(ShareParams(text: text));
   }
@@ -92,7 +99,11 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     List<Note> sorted = List.from(notes);
     switch (_selectedFilter) {
       case NoteFilter.recent: sorted.sort((a, b) => b.createdAt.compareTo(a.createdAt)); break;
-      case NoteFilter.page: sorted.sort((a, b) => (a.pageNumber ?? 0).compareTo(b.pageNumber ?? 0)); break;
+      case NoteFilter.page: sorted.sort((a, b) {
+        // Notas en otra unidad (cambió el formato del libro): agrupadas aparte
+        final byUnit = a.pageUnit.compareTo(b.pageUnit);
+        return byUnit != 0 ? byUnit : (a.pageNumber ?? 0).compareTo(b.pageNumber ?? 0);
+      }); break;
       case NoteFilter.length: sorted.sort((a, b) => b.content.length.compareTo(a.content.length)); break;
       case NoteFilter.favorites:
         sorted = sorted.where((n) => n.isFavorite).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -163,7 +174,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     return booksAsync.when(
       data: (allBooks) {
         final currentBook = allBooks.firstWhere((b) => b.id == widget.book.id, orElse: () => widget.book);
-        final double progress = currentBook.totalPages > 0 ? (currentBook.readPages / currentBook.totalPages).clamp(0.0, 1.0) : 0;
+        final double progress = currentBook.progress;
         final bool isFinished = progress >= 1.0 || currentBook.status == 2;
         final colorSchemeAsync = ref.watch(bookColorSchemeProvider(currentBook.coverUrl));
 
@@ -336,7 +347,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
             padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
             child: EmptyStateWidget(
               icon: Icons.edit_note_rounded, title: context.l10n.detailsNotesEmptyTitle, description: context.l10n.detailsNotesEmptyDescription,
-              actionLabel: context.l10n.detailsNewNote, onAction: () => _showAddNote(context, currentBook.id),
+              actionLabel: context.l10n.detailsNewNote, onAction: () => _showAddNote(context, currentBook),
             ),
           );
         }
@@ -378,7 +389,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                       child: InkWell(
                         // Tocar la nota la abre para editarla
                         borderRadius: AppRadius.xlAll,
-                        onTap: () => _showAddNote(context, currentBook.id, noteToEdit: note),
+                        onTap: () => _showAddNote(context, currentBook, noteToEdit: note),
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 14, 8, 18),
                           child: Column(
@@ -418,7 +429,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                               const SizedBox(height: AppSpace.sm),
                               Text(
                                 [
-                                  if (note.pageNumber != null) context.l10n.detailsNotePage(note.pageNumber!),
+                                  ?note.positionLabel(context.l10n),
                                   _getRelativeTime(note.createdAt),
                                 ].join(' · '),
                                 style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
@@ -500,7 +511,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
               icon: const Icon(Icons.add_rounded, size: 20),
               label: Text(context.l10n.detailsAdd),
-              onPressed: () => _showAddNote(context, currentBook.id),
+              onPressed: () => _showAddNote(context, currentBook),
             ),
           ],
         );
@@ -570,7 +581,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                           style: theme.textTheme.displaySmall?.copyWith(fontFamily: theme.textTheme.titleMedium?.fontFamily, fontWeight: FontWeight.w700, color: cs.onSurface)),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(context.l10n.detailsPagesOfTotal(book.readPages, book.totalPages),
+                        child: Text(book.progressDetail(context.l10n),
                             style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                       ),
                     ],
@@ -682,7 +693,9 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     final l10n = context.l10n;
     String duration(int minutes) =>
         minutes >= 60 ? l10n.detailsDurationHoursMinutes(minutes ~/ 60, minutes % 60) : l10n.detailsDurationMinutes(minutes);
-    final pace = ppm >= 1
+    final pace = book.unit == ProgressUnit.percent
+        ? l10n.detailsPacePercentPerHour(NumberFormat('0.#', context.languageCode).format(ppm * 60))
+        : ppm >= 1
         ? l10n.detailsPacePerMinute(NumberFormat('0.0', context.languageCode).format(ppm))
         : l10n.detailsPacePerHour((ppm * 60).round());
 
@@ -704,11 +717,16 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Row(children: [
-        tile(l10n.detailsPace, pace),
+        // Un audiolibro no tiene ritmo: lo que falta es lo que queda de audio
+        if (!book.isAudiobook) ...[
+          tile(l10n.detailsPace, pace),
+          const SizedBox(width: AppSpace.xs),
+        ],
+        book.isAudiobook
+            ? tile(l10n.detailsAudioLeft, duration(left))
+            : tile(l10n.detailsTimeLeft, duration((left / ppm).round())),
         const SizedBox(width: AppSpace.xs),
-        tile(l10n.detailsTimeLeft, duration((left / ppm).round())),
-        const SizedBox(width: AppSpace.xs),
-        tile(l10n.detailsTimeRead, duration((book.totalReadTime / 60).round())),
+        tile(book.isAudiobook ? l10n.detailsTimeListened : l10n.detailsTimeRead, duration((book.totalReadTime / 60).round())),
       ]),
     );
   }
@@ -824,12 +842,12 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
     );
   }
 
-  void _showAddNote(BuildContext context, int bookId, {Note? noteToEdit}) {
+  void _showAddNote(BuildContext context, Book book, {Note? noteToEdit}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => AddNoteSheet(bookId: bookId, voiceService: _voiceService, noteToEdit: noteToEdit),
+      builder: (_) => AddNoteSheet(bookId: book.id, unit: book.unit, voiceService: _voiceService, noteToEdit: noteToEdit),
     );
   }
 
@@ -860,28 +878,35 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   }
 
   void _showUpdateDialog(BuildContext context, WidgetRef ref, Book book) {
-    final controller = TextEditingController(text: book.readPages.toString());
+    final unit = book.unit;
+    int? value = book.readPages;
     showDialog(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) {
-        final int? val = int.tryParse(controller.text);
+        final l10n = dialogContext.l10n;
+        final int? val = value;
         final String? error = val == null
-            ? dialogContext.l10n.detailsEnterPageNumber
-            : (val > book.totalPages ? dialogContext.l10n.detailsPageCannotExceed(book.totalPages) : null);
+            ? switch (unit) {
+                ProgressUnit.pages => l10n.detailsEnterPageNumber,
+                ProgressUnit.percent => l10n.progressEnterPercent,
+                ProgressUnit.minutes => l10n.progressEnterTime,
+              }
+            : (val > book.totalPages ? l10n.progressCannotExceed(unit.short(book.totalPages)) : null);
 
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
           title: Text(dialogContext.l10n.detailsUpdateProgressTitle),
-          content: TextField(
-            controller: controller,
+          content: PositionField(
+            unit: unit,
+            initialValue: book.readPages,
+            total: book.totalPages,
+            label: switch (unit) {
+              ProgressUnit.pages => l10n.detailsWhatPage,
+              ProgressUnit.percent => l10n.progressWhatPercent,
+              ProgressUnit.minutes => l10n.progressWhatTime,
+            },
+            errorText: error,
             autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (_) => setDialogState(() {}),
-            decoration: InputDecoration(
-              labelText: dialogContext.l10n.detailsWhatPage,
-              suffixText: '/ ${book.totalPages}',
-              errorText: error,
-            ),
+            onChanged: (v) => setDialogState(() => value = v),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.l10n.commonCancel)),

@@ -20,6 +20,7 @@ import '../widgets/skeleton_loader.dart';
 import '../services/ad_helper.dart';
 import '../services/ads_gate.dart';
 import '../services/library_ad_layout.dart';
+import '../services/book_format.dart';
 import '../services/quick_status.dart';
 import 'book_details_screen.dart';
 import 'quotes_screen.dart';
@@ -66,6 +67,9 @@ class LibraryViewNotifier extends Notifier<bool> {
 bool _categoryMatches(Book book, String tag) =>
     (book.category ?? 'General').trim().toLowerCase() == tag.trim().toLowerCase();
 
+/// Filtro por formato: "format_2" = audiolibros.
+const _formatFilter = 'format_';
+
 final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
   final booksAsync = ref.watch(booksStreamProvider);
   final query = ref.watch(searchQueryProvider).toLowerCase();
@@ -82,6 +86,7 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
       if (filter == 'status_1') return book.status == 1;
       if (filter == 'status_2') return book.status == 2;
       if (filter == 'status_3') return book.status == 3;
+      if (filter.startsWith(_formatFilter)) return '$_formatFilter${book.bookFormat.index}' == filter;
       return _categoryMatches(book, filter);
     }).toList();
 
@@ -91,13 +96,11 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
         break;
       case BookSortOption.mostProgress:
         filtered.sort((a, b) {
-          double progA = a.totalPages > 0 ? a.readPages / a.totalPages : 0;
-          double progB = b.totalPages > 0 ? b.readPages / b.totalPages : 0;
-          return progB.compareTo(progA);
+          return b.progress.compareTo(a.progress);
         });
         break;
       case BookSortOption.longest:
-        filtered.sort((a, b) => b.totalPages.compareTo(a.totalPages));
+        filtered.sort((a, b) => b.approxLength.compareTo(a.approxLength));
         break;
       case BookSortOption.alphabetical:
         filtered.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
@@ -255,7 +258,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .map((t) => t[0].toUpperCase() + t.substring(1).toLowerCase())
               .toSet().toList()..sort();
 
+          final byFormat = countByFormat(allBooks);
+          final formats = [for (final f in BookFormat.values) if (byFormat[f]! > 0) f];
+
           final counts = <String?, int>{
+            for (final f in formats) '$_formatFilter${f.index}': byFormat[f]!,
             null: allBooks.length,
             'status_0': allBooks.where((b) => b.status == 0).length,
             'status_1': allBooks.where((b) => b.status == 1).length,
@@ -282,7 +289,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 // "Continuar leyendo": solo en la vista normal (sin buscar ni filtrar)
                 if (!isSearching && selectedFilter == null) _buildContinueReading(ref),
                 if (allBooks.isNotEmpty && !isSearching)
-                  SliverToBoxAdapter(child: _buildFilterSection(ref, selectedFilter, tags, theme, counts)),
+                  SliverToBoxAdapter(child: _buildFilterSection(ref, selectedFilter, formats, tags, theme, counts)),
                 if (allBooks.isNotEmpty && filteredBooks.isNotEmpty)
                   SliverToBoxAdapter(child: _buildCountRow(ref, filteredBooks.length, theme)),
                 _buildMainContent(context, ref, allBooks, filteredBooks, theme),
@@ -562,7 +569,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildFilterSection(WidgetRef ref, String? selectedFilter, List<String> tags, ThemeData theme, Map<String?, int> counts) {
+  Widget _buildFilterSection(WidgetRef ref, String? selectedFilter, List<BookFormat> formats, List<String> tags, ThemeData theme, Map<String?, int> counts) {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.md),
       child: Column(
@@ -578,10 +585,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 context.l10n.homeFilterAbandoned,
               ],
               [null, 'status_0', 'status_1', 'status_2', 'status_3'], selectedFilter, theme, counts),
-          // Categorías: solo si hay más de una (con una sola no filtran nada)
-          if (tags.length > 1) ...[
+          // Formatos y categorías: solo si hay más de uno (con uno solo no filtran nada)
+          if (formats.length > 1 || tags.length > 1) ...[
             const SizedBox(height: AppSpace.xs),
-            _chipRow(ref, tags, tags, selectedFilter, theme, counts, small: true),
+            _chipRow(
+              ref,
+              [
+                if (formats.length > 1) for (final f in formats) f.label(context.l10n),
+                if (tags.length > 1) ...tags,
+              ],
+              [
+                if (formats.length > 1) for (final f in formats) '$_formatFilter${f.index}',
+                if (tags.length > 1) ...tags,
+              ],
+              selectedFilter,
+              theme,
+              counts,
+              small: true,
+            ),
           ],
         ],
       ),
@@ -602,6 +623,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final isSelected = selected == val;
           final count = counts[val] ?? 0;
           final isStatus = val != null && val.startsWith('status_');
+          final format = val != null && val.startsWith(_formatFilter)
+              ? BookFormat.of(int.tryParse(val.substring(_formatFilter.length)))
+              : null;
           final fg = isSelected ? cs.onInverseSurface : cs.onSurface;
           return Padding(
             padding: const EdgeInsets.only(right: AppSpace.xs),
@@ -627,6 +651,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           decoration: BoxDecoration(color: _getStatusColor(val, theme), shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 8),
+                      ],
+                      if (format != null) ...[
+                        Icon(format.icon, size: 16, color: fg),
+                        const SizedBox(width: 6),
                       ],
                       Text(labels[i], style: theme.textTheme.labelLarge?.copyWith(color: fg, fontSize: small ? 13 : 14)),
                       const SizedBox(width: 6),

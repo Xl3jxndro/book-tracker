@@ -10,6 +10,7 @@ import '../database/database.dart';
 import '../providers/current_book_provider.dart';
 import '../providers/daily_goal_provider.dart';
 import 'app_language.dart';
+import 'book_format.dart';
 import 'session_goal_alarm.dart';
 import 'session_signal.dart';
 import 'timer_persistence.dart';
@@ -141,7 +142,7 @@ class HomeWidgetSync {
     final cover = book.coverUrl;
     await _save('bookCover', (cover != null && cover.isNotEmpty && File(cover).existsSync()) ? cover : null);
     await _save('bookProgress', progress);
-    await _save('pagesInfo', AppLanguage.strings.widgetPagesInfo(book.readPages, book.totalPages));
+    await _save('pagesInfo', book.progressCompact(AppLanguage.strings));
     await _save('bookStatus', _statusLabel(book.status));
     await _save('todayMinutes', todaySeconds ~/ 60);
     await _save('todayDate', _dateKey(now));

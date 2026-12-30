@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 int _nextId = 1;
 Book _book({int status = 2, DateTime? finishedAt, String title = 'Libro'}) => Book(
-      id: _nextId++,
+      format: 0, progressUnit: 0, id: _nextId++,
       title: title,
       author: 'Autor',
       totalPages: 100,

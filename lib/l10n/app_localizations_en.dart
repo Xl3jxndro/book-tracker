@@ -3019,4 +3019,243 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get achievementLibraryMasterDesc => '250 books completed';
+
+  @override
+  String get formatPaper => 'Print';
+
+  @override
+  String get formatEbook => 'Ebook';
+
+  @override
+  String get formatAudiobook => 'Audiobook';
+
+  @override
+  String progressTimeOfTotal(String read, String total) {
+    return '$read of $total';
+  }
+
+  @override
+  String get progressHours => 'Hours';
+
+  @override
+  String get progressMinutes => 'Minutes';
+
+  @override
+  String get progressWhatPercent => 'What percentage are you at?';
+
+  @override
+  String get progressWhatTime => 'How far in are you?';
+
+  @override
+  String get progressWhatPercentStopped => 'What percentage did you stop at?';
+
+  @override
+  String get progressWhatTimeStopped => 'Where did you stop listening?';
+
+  @override
+  String get progressEnterPercent => 'Enter a percentage';
+
+  @override
+  String get progressEnterTime => 'Enter the time';
+
+  @override
+  String progressCannotExceed(String total) {
+    return 'Can\'t be more than $total';
+  }
+
+  @override
+  String detailsShareTextPercent(
+    String title,
+    String author,
+    int percent,
+    String appName,
+  ) {
+    return '📖 *I\'m reading:* $title\n✍️ *Author:* $author\n📊 *Progress:* $percent%\n\n✨ Shared from $appName';
+  }
+
+  @override
+  String detailsShareTextAudio(
+    String title,
+    String author,
+    String progress,
+    String appName,
+  ) {
+    return '🎧 *I\'m listening to:* $title\n✍️ *Author:* $author\n📊 *Progress:* $progress\n\n✨ Shared from $appName';
+  }
+
+  @override
+  String detailsPacePercentPerHour(String percent) {
+    return '$percent%/h';
+  }
+
+  @override
+  String get detailsTimeListened => 'Listened';
+
+  @override
+  String get detailsAudioLeft => 'Left to listen';
+
+  @override
+  String get timerGoalPercent => 'Percentage';
+
+  @override
+  String get timerGoalPosition => 'Point in the audiobook';
+
+  @override
+  String get timerUntilPositionAsk => 'Up to…';
+
+  @override
+  String timerUntilPosition(String position) {
+    return 'Up to $position';
+  }
+
+  @override
+  String get timerUntilWhere => 'Up to where?';
+
+  @override
+  String get timerReachPosition => 'Reach';
+
+  @override
+  String timerAlreadyAt(String position) {
+    return 'You\'re already at $position';
+  }
+
+  @override
+  String timerGoalPositionLabel(String position) {
+    return 'Goal: up to $position';
+  }
+
+  @override
+  String timerPositionGoalMet(String position) {
+    return '🎯 Goal reached: $position!';
+  }
+
+  @override
+  String timerPositionGoalMissed(String position, String current) {
+    return 'Goal: $position · you\'re at $current';
+  }
+
+  @override
+  String sessionGoalLabelPosition(String position) {
+    return 'up to $position';
+  }
+
+  @override
+  String get notePercentLabel => 'Book percentage';
+
+  @override
+  String get noteTimeLabel => 'Point in the audiobook';
+
+  @override
+  String reviewSummaryAudio(String duration) {
+    return '$duration audiobook';
+  }
+
+  @override
+  String get homeContinueStartListening => 'START LISTENING';
+
+  @override
+  String get homeContinueListening => 'CONTINUE LISTENING';
+
+  @override
+  String homeContinueProgressTime(int percent, String read, String total) {
+    return '$percent% · $read of $total';
+  }
+
+  @override
+  String get addBookFormat => 'Format';
+
+  @override
+  String get addBookMeasureBy => 'Track progress by';
+
+  @override
+  String get addBookByPages => 'Pages';
+
+  @override
+  String get addBookByPercent => 'Percentage';
+
+  @override
+  String get addBookDuration => 'Audiobook length';
+
+  @override
+  String get addBookDurationRequired => 'Enter the length';
+
+  @override
+  String get addBookMinutesInvalid => '0 to 59';
+
+  @override
+  String addBookAlreadyListened(String time) {
+    return 'You\'ve already listened to $time';
+  }
+
+  @override
+  String addBookFormatChangeNote(String before, String after) {
+    return 'Your progress will be converted: from $before to $after.';
+  }
+
+  @override
+  String bookCardStatusPendingTime(String duration) {
+    return 'To read · $duration';
+  }
+
+  @override
+  String bookCardStatusAbandonedPercent(int percent) {
+    return 'Abandoned · $percent%';
+  }
+
+  @override
+  String get statsByFormat => 'Finished by format';
+
+  @override
+  String statsFormatPaper(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'print books',
+      one: 'print book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsFormatEbook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ebooks',
+      one: 'ebook',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsFormatAudiobook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'audiobooks',
+      one: 'audiobook',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whatsNew160FormatsTitle => 'Print, ebook and audiobook';
+
+  @override
+  String get whatsNew160FormatsText =>
+      'Pick a format for each book. The books you already had stay as print, unchanged.';
+
+  @override
+  String get whatsNew160AudioTitle => 'Audiobooks tracked by time';
+
+  @override
+  String get whatsNew160AudioText =>
+      'Save the minute you stopped at, with no made-up pages. Ebooks go by pages or percentage.';
+
+  @override
+  String get whatsNew160FilterTitle => 'Your library by format';
+
+  @override
+  String get whatsNew160FilterText =>
+      'Filter by format, and see in Stats how many of each you\'ve finished.';
 }

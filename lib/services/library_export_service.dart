@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../database/database.dart';
 import 'app_language.dart';
+import 'book_format.dart';
 
 enum ExportFormat { json, csv }
 
@@ -52,6 +53,10 @@ class LibraryExportService {
             'category': b.category,
             'total_pages': b.totalPages,
             'read_pages': b.readPages,
+            // Opcionales (desde la versión 10): 0 papel, 1 ebook, 2 audiolibro;
+            // las "páginas" van en esta unidad: 0 páginas, 1 porcentaje, 2 minutos
+            'format': b.format,
+            'progress_unit': b.progressUnit,
             'status': b.status,
             'status_label': statusLabels[b.status],
             'rating': b.rating,
@@ -70,6 +75,8 @@ class LibraryExportService {
             'book_id': n.bookId,
             'content': n.content,
             'page_number': n.pageNumber,
+            // Opcional (desde la versión 10), como progress_unit
+            'page_unit': n.pageUnit,
             'created_at': iso(n.createdAt),
             // Opcional (desde la versión 9 de la base de datos)
             'is_favorite': n.isFavorite,
@@ -94,7 +101,10 @@ class LibraryExportService {
   static const _csvHeaders = [
     'Título', 'Autor', 'Categoría', 'Estado', 'Páginas leídas', 'Páginas totales',
     'Progreso (%)', 'Calificación', 'Tiempo de lectura (min)', 'Notas', 'Empezado', 'Terminado',
+    'Formato', 'Minutos escuchados', 'Duración (min)',
   ];
+
+  static const _formatLabels = {BookFormat.paper: 'Papel', BookFormat.ebook: 'Ebook', BookFormat.audiobook: 'Audiolibro'};
 
   /// Fecha AAAA-MM-DD: las hojas de cálculo la reconocen como fecha.
   static String _csvDate(DateTime? d) => d == null
@@ -115,14 +125,18 @@ class LibraryExportService {
           b.author,
           b.category ?? 'General',
           statusLabels[b.status] ?? '',
-          b.readPages,
-          b.totalPages,
+          // Solo páginas de verdad: los minutos van en su propia columna
+          b.usesPages ? b.readPages : '',
+          b.usesPages ? b.totalPages : '',
           b.totalPages > 0 ? ((b.readPages / b.totalPages) * 100).floor() : 0,
           (b.rating ?? 0) > 0 ? b.rating : '',
           b.totalReadTime ~/ 60,
           notesPerBook[b.id] ?? 0,
           _csvDate(b.startedAt),
           b.status == 2 ? _csvDate(b.finishedAt) : '',
+          _formatLabels[b.bookFormat],
+          b.isAudiobook ? b.readPages : '',
+          b.isAudiobook ? b.totalPages : '',
         ],
     ];
 

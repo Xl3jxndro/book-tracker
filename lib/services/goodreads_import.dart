@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../database/database.dart';
 import 'app_language.dart';
 import 'book_api_service.dart';
+import 'book_format.dart';
 import 'csv_parser.dart';
 import 'isbn.dart';
 import 'text_normalize.dart';
@@ -25,6 +26,10 @@ class GoodreadsBook {
   /// 0 si Goodreads no tiene el número de páginas (se puede editar después).
   final int pages;
 
+  /// Según la encuadernación. De un audiolibro no se sabe la duración: queda
+  /// en 0 hasta que se edite.
+  final BookFormat format;
+
   /// 0 por leer, 1 leyendo, 2 terminado, 3 abandonado.
   final int status;
 
@@ -43,6 +48,7 @@ class GoodreadsBook {
     required this.pages,
     required this.status,
     required this.rating,
+    this.format = BookFormat.paper,
     this.finishedAt,
     this.addedAt,
     this.isbn13,
@@ -99,6 +105,7 @@ class GoodreadsImport {
     }
     final isbnCol = col('isbn'), isbn13Col = col('isbn13'), ratingCol = col('my rating');
     final pagesCol = col('number of pages'), dateReadCol = col('date read'), dateAddedCol = col('date added');
+    final bindingCol = col('binding');
     final reviewCol = col('my review'), privateNotesCol = col('private notes');
 
     String cell(List<String> row, int index) => (index >= 0 && index < row.length) ? row[index].trim() : '';
@@ -132,10 +139,15 @@ class GoodreadsImport {
       final privateNotes = cleanReview(cell(row, privateNotesCol));
       if (privateNotes.isNotEmpty) notes.add(_truncate(privateNotes, _maxNote));
 
+      final format = bindingToFormat(cell(row, bindingCol));
+
       books.add(GoodreadsBook(
+        format: format,
         title: title,
         author: author,
-        pages: (int.tryParse(cell(row, pagesCol)) ?? 0).clamp(0, 100000).toInt(),
+        pages: format == BookFormat.audiobook
+            ? 0
+            : (int.tryParse(cell(row, pagesCol)) ?? 0).clamp(0, 100000).toInt(),
         status: status,
         rating: rating.clamp(0, 5).toInt(),
         // Solo un libro terminado tiene fecha de fin (cuenta en el reto de ese año)
@@ -157,6 +169,14 @@ class GoodreadsImport {
     if (s == 'to-read') return 0;
     if (s.contains('dnf') || s.contains('not-finish') || s.contains('abandon') || s.contains('unfinished')) return 3;
     return 0; // estanterías propias: por leer
+  }
+
+  /// Encuadernación de Goodreads ("Kindle Edition", "Audible Audio"…).
+  static BookFormat bindingToFormat(String binding) {
+    final b = binding.trim().toLowerCase();
+    if (b.contains('audio') || b.contains('audible')) return BookFormat.audiobook;
+    if (b.contains('kindle') || b.contains('ebook') || b.contains('e-book') || b == 'nook') return BookFormat.ebook;
+    return BookFormat.paper;
   }
 
   /// Goodreads escribe el ISBN como ="0307474720" (y ="" si no hay).
@@ -197,6 +217,8 @@ class GoodreadsImport {
               title: b.title,
               author: b.author,
               totalPages: b.pages,
+              format: Value(b.format.index),
+              progressUnit: Value(ProgressUnit.forFormat(b.format, ProgressUnit.pages).index),
               readPages: Value(b.status == 2 ? b.pages : 0),
               status: Value(b.status),
               rating: Value(b.rating),

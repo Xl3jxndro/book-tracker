@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../database/database.dart';
 import 'app_language.dart';
+import 'book_format.dart';
 import 'library_export_service.dart';
 
 /// Error de respaldo con un mensaje listo para mostrar al usuario.
@@ -216,7 +217,11 @@ class BackupService {
       final id = _int(b['id']);
       final title = _text(b['title'], _maxText);
       final author = _text(b['author'], _maxText);
-      final totalPages = _int(b['total_pages']);
+      // Opcionales: los respaldos anteriores no los tienen (= papel, páginas)
+      final format = BookFormat.of(_int(b['format']));
+      final unit = ProgressUnit.forFormat(format, ProgressUnit.of(_int(b['progress_unit'])));
+      // Por porcentaje el total es siempre 100
+      final totalPages = unit == ProgressUnit.percent ? 100 : _int(b['total_pages']);
       if (id == null || title == null || author == null || totalPages == null || totalPages < 0 || !bookIds.add(id)) {
         throw BackupException(AppLanguage.strings.backupSvcDamagedBook(i + 1));
       }
@@ -228,6 +233,8 @@ class BackupService {
           title: title,
           author: author,
           totalPages: totalPages,
+          format: Value(format.index),
+          progressUnit: Value(unit.index),
           readPages: Value(_atMost(_nonNeg(_int(b['read_pages'])), totalPages)),
           totalReadTime: Value(_nonNeg(_int(b['total_read_seconds']))),
           status: Value(status >= 0 && status <= 3 ? status : 0),
@@ -250,6 +257,7 @@ class BackupService {
         bookId: bookId,
         content: content,
         pageNumber: Value(_int(n['page_number'])),
+        pageUnit: Value(ProgressUnit.of(_int(n['page_unit'])).index),
         createdAt: Value(_date(n['created_at']) ?? DateTime.now()),
         // Opcional: los respaldos anteriores no lo tienen
         isFavorite: Value(n['is_favorite'] == true),

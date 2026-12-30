@@ -9,10 +9,15 @@ import '../screens/scan_quote_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import '../theme/app_colors.dart';
 import '../l10n/l10n.dart';
+import '../services/book_format.dart';
+import 'position_field.dart';
 
 class AddNoteSheet extends ConsumerStatefulWidget {
   final int bookId;
   final VoiceService voiceService;
+
+  /// En qué se mide el libro (páginas, porcentaje o minutos).
+  final ProgressUnit unit;
 
   /// Si se indica, el formulario edita esta nota en lugar de crear una nueva.
   final Note? noteToEdit;
@@ -24,6 +29,7 @@ class AddNoteSheet extends ConsumerStatefulWidget {
     super.key,
     required this.bookId,
     required this.voiceService,
+    this.unit = ProgressUnit.pages,
     this.noteToEdit,
   });
 
@@ -33,7 +39,10 @@ class AddNoteSheet extends ConsumerStatefulWidget {
 
 class _AddNoteSheetState extends ConsumerState<AddNoteSheet> with SingleTickerProviderStateMixin {
   final _contentController = TextEditingController();
-  final _pageController = TextEditingController();
+  /// Posición de la nota en el libro (null = sin indicar) y su unidad: al
+  /// editar, la que tenía la nota aunque el libro haya cambiado de formato.
+  int? _page;
+  late final ProgressUnit _unit = widget.noteToEdit?.unit ?? widget.unit;
   late AnimationController _pulseController;
   bool _isEmpty = true;
   bool _isListening = false;
@@ -49,7 +58,7 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> with SingleTickerPr
     final note = widget.noteToEdit;
     if (note != null) {
       _contentController.text = note.content;
-      _pageController.text = note.pageNumber?.toString() ?? '';
+      _page = note.pageNumber;
       _isEmpty = note.content.trim().isEmpty;
     }
 
@@ -63,7 +72,6 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> with SingleTickerPr
   @override
   void dispose() {
     _contentController.dispose();
-    _pageController.dispose();
     _pulseController.dispose();
     super.dispose();
   }
@@ -172,7 +180,7 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> with SingleTickerPr
 
     HapticFeedback.mediumImpact();
     final db = ref.read(databaseProvider);
-    final page = int.tryParse(_pageController.text);
+    final page = _page;
     try {
       final note = widget.noteToEdit;
       if (note == null) {
@@ -180,6 +188,7 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> with SingleTickerPr
           bookId: drift.Value(widget.bookId),
           content: drift.Value(content),
           pageNumber: drift.Value(page),
+          pageUnit: drift.Value(_unit.index),
         ));
       } else {
         await db.updateNote(note, content: content, pageNumber: page);
@@ -346,13 +355,18 @@ class _AddNoteSheetState extends ConsumerState<AddNoteSheet> with SingleTickerPr
           ),
           const SizedBox(height: 16),
 
-          TextField(
-            controller: _pageController,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
+          PositionField(
+            unit: _unit,
+            initialValue: _page,
+            label: switch (_unit) {
+              ProgressUnit.pages => context.l10n.notePageLabel,
+              ProgressUnit.percent => context.l10n.notePercentLabel,
+              ProgressUnit.minutes => context.l10n.noteTimeLabel,
+            },
+            onChanged: (value) => _page = value,
+            decoration: (label) => InputDecoration(
               prefixIcon: Icon(Icons.bookmark_outline_rounded, size: 20, color: scheme.primary),
-              labelText: context.l10n.notePageLabel,
+              labelText: label,
               labelStyle: TextStyle(color: scheme.onSurfaceVariant),
               filled: true,
               fillColor: Colors.transparent,

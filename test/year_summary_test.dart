@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 int _id = 1;
 Book _book({String title = 'Libro', String? category, DateTime? finishedAt, int status = 2}) => Book(
-      id: _id++,
+      format: 0, progressUnit: 0, id: _id++,
       title: title,
       author: 'Autor',
       totalPages: 300,

@@ -11,6 +11,7 @@ import '../database/database.dart';
 import '../l10n/l10n.dart';
 import '../providers/database_provider.dart';
 import '../services/book_api_service.dart';
+import '../services/book_format.dart';
 import 'book_search_field.dart';
 import '../screens/isbn_scanner_screen.dart';
 import 'isbn_help.dart';
@@ -31,7 +32,29 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
   late TextEditingController _pagesController;
   late TextEditingController _categoryController;
   
+  // Duración del audiolibro
+  late TextEditingController _hoursController;
+  late TextEditingController _minutesController;
+
   late int _selectedStatus;
+  late BookFormat _format;
+
+  /// Solo se elige en un ebook (ver [_unit]).
+  bool _ebookByPercent = false;
+
+  ProgressUnit get _unit =>
+      ProgressUnit.forFormat(_format, _ebookByPercent ? ProgressUnit.percent : ProgressUnit.pages);
+
+  /// Total escrito, en [_unit] (0 si falta o no es válido).
+  int get _total => switch (_unit) {
+        ProgressUnit.pages => int.tryParse(_pagesController.text.trim()) ?? 0,
+        ProgressUnit.percent => 100,
+        ProgressUnit.minutes =>
+          (int.tryParse(_hoursController.text) ?? 0) * 60 + (int.tryParse(_minutesController.text) ?? 0),
+      };
+
+  /// Se edita un libro y su avance pasa a medirse de otra forma.
+  bool get _unitChanged => widget.bookToEdit != null && widget.bookToEdit!.unit != _unit;
   File? _imagePreview;
   bool _isSaving = false;
 
@@ -108,17 +131,35 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
     final pages = int.tryParse(value?.trim() ?? '');
     if (pages == null || pages <= 0) return context.l10n.addBookPagesRequired;
     if (pages > _maxPages) return context.l10n.addBookInvalidNumber;
-    final readPages = widget.bookToEdit?.readPages ?? 0;
+    final readPages = _unitChanged ? 0 : widget.bookToEdit?.readPages ?? 0;
     if (pages < readPages) return context.l10n.addBookAlreadyRead(readPages);
     return null;
   }
+
+  String? _validateDuration(String? _) {
+    if (_total <= 0) return context.l10n.addBookDurationRequired;
+    if (_total > _maxPages) return context.l10n.addBookInvalidNumber;
+    final listened = _unitChanged ? 0 : widget.bookToEdit?.readPages ?? 0;
+    if (_total < listened) return context.l10n.addBookAlreadyListened(ProgressUnit.minutes.short(listened));
+    return null;
+  }
+
+  String? _validateMinutes(String? value) =>
+      (int.tryParse(value ?? '') ?? 0) > 59 ? context.l10n.addBookMinutesInvalid : null;
 
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.bookToEdit?.title ?? '');
     _authorController = TextEditingController(text: widget.bookToEdit?.author ?? '');
-    _pagesController = TextEditingController(text: widget.bookToEdit?.totalPages.toString() ?? '');
+    final book = widget.bookToEdit;
+    _format = book?.bookFormat ?? BookFormat.paper;
+    _ebookByPercent = book?.unit == ProgressUnit.percent;
+    _pagesController = TextEditingController(text: book != null && book.usesPages ? '${book.totalPages}' : '');
+    // Duración aún desconocida (audiolibro importado): campos vacíos
+    final minutes = book != null && book.isAudiobook && book.totalPages > 0 ? book.totalPages : null;
+    _hoursController = TextEditingController(text: minutes == null ? '' : '${minutes ~/ 60}');
+    _minutesController = TextEditingController(text: minutes == null ? '' : '${minutes % 60}');
     _categoryController = TextEditingController(text: widget.bookToEdit?.category ?? 'General');
     _selectedStatus = widget.bookToEdit?.status ?? 0;
     
@@ -132,6 +173,8 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
     _titleController.dispose();
     _authorController.dispose();
     _pagesController.dispose();
+    _hoursController.dispose();
+    _minutesController.dispose();
     _categoryController.dispose();
     _bookApi.dispose();
     super.dispose();
@@ -256,7 +299,8 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
       final db = ref.read(databaseProvider);
       final title = _titleController.text.trim();
       final author = _authorController.text.trim();
-      final int totalPages = int.parse(_pagesController.text.trim());
+      final int totalPages = _total;
+      final unit = _unit;
       final categoryText = _categoryController.text.trim();
       final category = categoryText.isEmpty ? 'General' : categoryText;
 
@@ -269,13 +313,18 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
           title: drift.Value(title),
           author: drift.Value(author),
           totalPages: drift.Value(totalPages),
+          format: drift.Value(_format.index),
+          progressUnit: drift.Value(unit.index),
           category: drift.Value(category),
           status: drift.Value(_selectedStatus),
           coverUrl: drift.Value(finalImagePath),
         ));
       } else {
         // Coherencia estado/progreso: marcar "Leído" completa las páginas.
-        final readPages = _selectedStatus == 2 ? totalPages : bookToEdit.readPages;
+        // Si cambia la medida (papel → audiolibro), se conserva la proporción.
+        final readPages = _selectedStatus == 2
+            ? totalPages
+            : (_unitChanged ? convertProgress(bookToEdit, totalPages) : bookToEdit.readPages);
         // Fechas de inicio y fin según el cambio de estado (mismas reglas que el progreso)
         final dates = AppDatabase.readingDatesAfter(
           oldStatus: bookToEdit.status,
@@ -290,6 +339,8 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
           author: author,
           totalPages: totalPages,
           readPages: readPages,
+          format: _format.index,
+          progressUnit: unit.index,
           category: drift.Value(category),
           status: _selectedStatus,
           coverUrl: drift.Value(finalImagePath),
@@ -341,6 +392,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
         ),
         child: Form(
           key: _formKey,
+          onChanged: () => setState(() {}), // el aviso de conversión depende del total
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             child: Column(
@@ -455,13 +507,70 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
                   )
                 ),
                 const SizedBox(height: 16),
+                _buildSegments([
+                  for (final f in BookFormat.values)
+                    _segment(
+                      label: f.label(context.l10n),
+                      icon: f.icon,
+                      isSelected: _format == f,
+                      onTap: () => setState(() => _format = f),
+                    ),
+                ]),
+                if (_format == BookFormat.ebook) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(context.l10n.addBookMeasureBy, style: theme.textTheme.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant)),
+                      for (final byPercent in const [false, true])
+                        ChoiceChip(
+                          label: Text(byPercent ? context.l10n.addBookByPercent : context.l10n.addBookByPages),
+                          selected: _ebookByPercent == byPercent,
+                          onSelected: (_) => setState(() => _ebookByPercent = byPercent),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: _buildModernField(controller: _categoryController, label: context.l10n.addBookCategoryLabel, icon: Icons.local_offer_rounded, validator: (v) => (v?.trim().length ?? 0) > _maxTextLength ? context.l10n.addBookMaxChars(_maxTextLength) : null)),
-                    const SizedBox(width: 16),
-                    Expanded(child: _buildModernField(controller: _pagesController, label: context.l10n.addBookPagesLabel, icon: Icons.auto_stories_rounded, isNumber: true, validator: _validatePages)),
+                    if (_unit == ProgressUnit.pages) ...[
+                      const SizedBox(width: 16),
+                      Expanded(child: _buildModernField(controller: _pagesController, label: context.l10n.addBookPagesLabel, icon: Icons.auto_stories_rounded, isNumber: true, validator: _validatePages)),
+                    ],
                   ],
                 ),
+                if (_format == BookFormat.audiobook) ...[
+                  const SizedBox(height: 16),
+                  Text(context.l10n.addBookDuration, style: theme.textTheme.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant)),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _buildModernField(key: const Key('audio_hours'), controller: _hoursController, label: context.l10n.progressHours, icon: Icons.schedule_rounded, isNumber: true, validator: _validateDuration)),
+                      const SizedBox(width: 16),
+                      Expanded(child: _buildModernField(key: const Key('audio_minutes'), controller: _minutesController, label: context.l10n.progressMinutes, icon: Icons.timelapse_rounded, isNumber: true, validator: _validateMinutes)),
+                    ],
+                  ),
+                ],
+                if (_unitChanged && _selectedStatus != 2 && widget.bookToEdit!.readPages > 0 && _total > 0) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    context.l10n.addBookFormatChangeNote(
+                      widget.bookToEdit!.usesPages
+                          ? context.l10n.quotesPageShort(widget.bookToEdit!.readPages)
+                          : widget.bookToEdit!.unit.short(widget.bookToEdit!.readPages),
+                      _unit == ProgressUnit.pages
+                          ? context.l10n.quotesPageShort(convertProgress(widget.bookToEdit!, _total))
+                          : _unit.short(convertProgress(widget.bookToEdit!, _total)),
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
+                  ),
+                ],
                 
                 const SizedBox(height: 32),
                 if (widget.bookToEdit != null) ...[
@@ -516,6 +625,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
   }
 
   Widget _buildModernField({
+    Key? key,
     required TextEditingController controller, 
     required String label, 
     required IconData icon, 
@@ -527,11 +637,12 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextFormField(
+          key: key,
           controller: controller,
           validator: validator,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-          inputFormatters: isNumber ? [FilteringTextInputFormatter.digitsOnly] : null,
+          inputFormatters: isNumber ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)] : null,
           textCapitalization: isNumber ? TextCapitalization.none : TextCapitalization.sentences,
           style: TextStyle(
             fontSize: 16, 
@@ -556,35 +667,49 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
     );
   }
 
-  Widget _buildStatusSelector(bool isDark, ThemeData theme, bool isDNF) {
+  Widget _buildStatusSelector(bool isDark, ThemeData theme, bool isDNF) => _buildSegments([
+        _statusItem(0, context.l10n.statusPending, Icons.hourglass_empty_rounded),
+        _statusItem(1, context.l10n.statusReading, Icons.menu_book_rounded),
+        _statusItem(2, context.l10n.addBookStatusRead, Icons.check_circle_rounded),
+        _statusItem(3, context.l10n.addBookStatusDnf, Icons.heart_broken_rounded, isDnfColor: true),
+      ]);
+
+  Widget _statusItem(int value, String label, IconData icon, {bool isDnfColor = false}) => _segment(
+        label: label,
+        icon: icon,
+        isSelected: _selectedStatus == value,
+        color: isDnfColor ? context.app.statusAbandoned : null,
+        onTap: () => setState(() => _selectedStatus = value),
+      );
+
+  /// Selector de opciones en una fila (formato y estado del libro).
+  Widget _buildSegments(List<Widget> segments) {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: context.cs.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
-        children: [
-          _statusItem(0, context.l10n.statusPending, Icons.hourglass_empty_rounded, isDark),
-          _statusItem(1, context.l10n.statusReading, Icons.menu_book_rounded, isDark),
-          _statusItem(2, context.l10n.addBookStatusRead, Icons.check_circle_rounded, isDark),
-          _statusItem(3, context.l10n.addBookStatusDnf, Icons.heart_broken_rounded, isDark, isDnfColor: true),
-        ],
-      ),
+      child: Row(children: segments),
     );
   }
 
-  Widget _statusItem(int value, String label, IconData icon, bool isDark, {bool isDnfColor = false}) {
-    final isSelected = _selectedStatus == value;
+  Widget _segment({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _selectedStatus = value),
+        onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: isSelected 
-              ? (isDnfColor ? context.app.statusAbandoned : context.app.accent) 
+              ? (color ?? context.app.accent)
               : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),

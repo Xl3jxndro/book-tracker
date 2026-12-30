@@ -25,6 +25,12 @@ class Books extends Table {
   // de nuevo, para que el reto de ese año no baje.
   DateTimeColumn get startedAt => dateTime().nullable()();
   DateTimeColumn get finishedAt => dateTime().nullable()();
+
+  // Versión 10: formato (0 papel, 1 ebook, 2 audiolibro) y unidad en la que
+  // se miden totalPages y readPages (0 páginas, 1 porcentaje, 2 minutos).
+  // Ver BookFormat y ProgressUnit en services/book_format.dart.
+  IntColumn get format => integer().withDefault(const Constant(0))();
+  IntColumn get progressUnit => integer().withDefault(const Constant(0))();
 }
 
 class Notes extends Table {
@@ -36,6 +42,10 @@ class Notes extends Table {
 
   // Versión 9: citas favoritas ("Mis citas")
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+
+  // Versión 10: unidad de pageNumber (como Books.progressUnit). Va en la nota
+  // para que siga siendo correcta si después cambia el formato del libro.
+  IntColumn get pageUnit => integer().withDefault(const Constant(0))();
 }
 
 /// Una nota junto con el libro al que pertenece (para "Mis citas").
@@ -61,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -92,6 +102,13 @@ class AppDatabase extends _$AppDatabase {
       }
       // MIGRACIÓN A VERSIÓN 9: marcar notas como favoritas
       if (from < 9) await m.addColumn(notes, notes.isFavorite);
+      // MIGRACIÓN A VERSIÓN 10: formatos. Lo que ya había es papel, en páginas
+      if (from < 10) {
+        await m.addColumn(books, books.format);
+        await m.addColumn(books, books.progressUnit);
+        // (si viene de antes de la 3, la tabla de notas se acaba de crear completa)
+        if (from >= 3) await m.addColumn(notes, notes.pageUnit);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -252,6 +269,9 @@ class AppDatabase extends _$AppDatabase {
 
       final pages = newReadPages.clamp(0, book.totalPages);
       final diff = pages - book.readPages;
+      // Las sesiones guardan páginas: el porcentaje de un ebook y los minutos
+      // de un audiolibro no lo son (su sesión cuenta por el tiempo).
+      final sessionPages = book.progressUnit == 0 && diff > 0 ? diff : 0;
 
       if (diff == 0 && seconds == 0) return;
 
@@ -299,7 +319,7 @@ class AppDatabase extends _$AppDatabase {
       if (existingSession != null) {
         await (update(readingSessions)..where((t) => t.id.equals(existingSession.id))).write(
           ReadingSessionsCompanion(
-            pagesRead: Value(existingSession.pagesRead + (diff > 0 ? diff : 0)),
+            pagesRead: Value(existingSession.pagesRead + sessionPages),
             seconds: Value(existingSession.seconds + seconds),
           ),
         );
@@ -307,7 +327,7 @@ class AppDatabase extends _$AppDatabase {
         await into(readingSessions).insert(
           ReadingSessionsCompanion.insert(
             bookId: bookId,
-            pagesRead: Value(diff > 0 ? diff : 0),
+            pagesRead: Value(sessionPages),
             seconds: seconds,
             date: Value(today),
           ),

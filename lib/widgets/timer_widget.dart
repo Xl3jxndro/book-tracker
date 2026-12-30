@@ -7,6 +7,7 @@ import '../database/database.dart';
 import '../providers/database_provider.dart';
 import '../services/interstitial_ads.dart';
 import '../services/notification_service.dart';
+import '../services/book_format.dart';
 import '../services/session_goal.dart';
 import '../services/session_notification_permission.dart';
 import '../services/session_signal.dart';
@@ -15,6 +16,7 @@ import '../services/home_widget_sync.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../theme/app_colors.dart';
 import '../l10n/l10n.dart';
+import 'position_field.dart';
 
 class TimerWidget extends ConsumerStatefulWidget {
   final Book book;
@@ -30,10 +32,11 @@ class TimerWidget extends ConsumerStatefulWidget {
   const TimerWidget({super.key, required this.book, this.autoFinish = false, this.autoStart = false});
 
   @override
-  ConsumerState<TimerWidget> createState() => _TimerWidgetState();
+  ConsumerState<TimerWidget> createState() => TimerWidgetState();
 }
 
-class _TimerWidgetState extends ConsumerState<TimerWidget>
+@visibleForTesting
+class TimerWidgetState extends ConsumerState<TimerWidget>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   Timer? _timer;
   int _seconds = 0;
@@ -206,44 +209,63 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _GoalPickerSheet(current: _goal),
+      builder: (_) => _GoalPickerSheet(current: _currentGoal, unit: widget.book.unit),
     );
     if (picked == null || !mounted) return;
     if (picked.askPage) {
       final page = await _askGoalPage();
-      if (page != null) await _setGoal(SessionGoal.page(page));
+      if (page != null) await _setGoal(SessionGoal.page(page, unit: widget.book.unit));
     } else {
       await _setGoal(picked.goal);
     }
   }
 
+  /// La meta, salvo que se pusiera en otra unidad (se cambió el formato del
+  /// libro con la sesión en marcha): ya no se puede comparar.
+  SessionGoal? get _currentGoal {
+    final goal = _goal;
+    return goal == null || goal.isTime || goal.unit == widget.book.unit ? goal : null;
+  }
+
+  static String _emptyPositionError(AppLocalizations l10n, ProgressUnit unit) => switch (unit) {
+        ProgressUnit.pages => l10n.timerEnterPage,
+        ProgressUnit.percent => l10n.progressEnterPercent,
+        ProgressUnit.minutes => l10n.progressEnterTime,
+      };
+
   Future<int?> _askGoalPage() {
     final book = widget.book;
-    final suggested = book.totalPages > 0 ? (book.readPages + 20).clamp(1, book.totalPages) : book.readPages + 20;
-    final controller = TextEditingController(text: '$suggested');
+    final unit = book.unit;
+    final next = book.readPages +
+        switch (unit) { ProgressUnit.pages => 20, ProgressUnit.percent => 10, ProgressUnit.minutes => 30 };
+    int? value = book.totalPages > 0 ? next.clamp(1, book.totalPages) : next;
+    final suggested = value;
     return showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) {
-        final value = int.tryParse(controller.text);
-        final String? error = value == null
-            ? dialogContext.l10n.timerEnterPage
-            : value <= book.readPages
-                ? dialogContext.l10n.timerAlreadyOnPage(book.readPages)
-                : (book.totalPages > 0 && value > book.totalPages ? dialogContext.l10n.timerBookHasPages(book.totalPages) : null);
+        final l10n = dialogContext.l10n;
+        final inPages = unit == ProgressUnit.pages;
+        final v = value;
+        final String? error = v == null
+            ? _emptyPositionError(l10n, unit)
+            : v <= book.readPages
+                ? (inPages ? l10n.timerAlreadyOnPage(book.readPages) : l10n.timerAlreadyAt(unit.short(book.readPages)))
+                : (book.totalPages > 0 && v > book.totalPages
+                    ? (inPages
+                        ? l10n.timerBookHasPages(book.totalPages)
+                        : l10n.progressCannotExceed(unit.short(book.totalPages)))
+                    : null);
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          title: Text(dialogContext.l10n.timerUntilWhichPage),
-          content: TextField(
-            controller: controller,
+          title: Text(inPages ? l10n.timerUntilWhichPage : l10n.timerUntilWhere),
+          content: PositionField(
+            unit: unit,
+            initialValue: suggested,
+            total: book.totalPages,
+            label: inPages ? l10n.timerReachPage : l10n.timerReachPosition,
+            errorText: error,
             autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (_) => setDialogState(() {}),
-            decoration: InputDecoration(
-              labelText: dialogContext.l10n.timerReachPage,
-              suffixText: book.totalPages > 0 ? '/ ${book.totalPages}' : null,
-              errorText: error,
-            ),
+            onChanged: (v) => setDialogState(() => value = v),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.l10n.commonCancel)),
@@ -308,7 +330,7 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
     _resetAnimation();
 
     final int sessionSeconds = _seconds;
-    final SessionGoal? goal = _goal;
+    final SessionGoal? goal = _currentGoal;
 
     // Reset de variables de precisión
     _startTime = null;
@@ -329,7 +351,7 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
       _goalCelebrated = false;
     });
 
-    _showUpdateProgressDialog(sessionSeconds, goal: goal);
+    showFinishDialog(sessionSeconds, goal: goal);
   }
 
   @override
@@ -386,7 +408,7 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
 
           const SizedBox(height: 12),
           _GoalRow(
-            goal: _goal,
+            goal: _currentGoal,
             seconds: _seconds,
             active: _isRunning || _isPaused,
             reached: _goalCelebrated,
@@ -443,9 +465,17 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
     );
   }
 
-  void _showUpdateProgressDialog(int seconds, {SessionGoal? goal}) {
+  /// Fin de la sesión: pregunta dónde quedó el lector y guarda el avance.
+  @visibleForTesting
+  void showFinishDialog(int seconds, {SessionGoal? goal}) {
     final scheme = Theme.of(context).colorScheme;
-    final controller = TextEditingController(text: widget.book.readPages.toString());
+    final book = widget.book;
+    final unit = book.unit;
+    // Audiolibro: se propone avanzar lo que duró la sesión (a velocidad normal)
+    final int suggested = unit == ProgressUnit.minutes
+        ? max(book.readPages, min(book.readPages + (seconds / 60).round(), book.totalPages))
+        : book.readPages;
+    int? inputVal = suggested;
     final int mins = seconds ~/ 60;
     final int secs = seconds % 60;
     final String timeText = mins > 0 ? context.l10n.timerDurationMinSec(mins, secs) : context.l10n.timerDurationSec(secs);
@@ -455,8 +485,8 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
-          final int? inputVal = int.tryParse(controller.text);
-          final bool isOverLimit = inputVal != null && inputVal > widget.book.totalPages;
+          final typed = inputVal;
+          final bool isOverLimit = typed != null && typed > book.totalPages;
 
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
@@ -475,45 +505,48 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
                     children: [
                       Icon(Icons.timer_outlined, color: scheme.onPrimaryContainer),
                       const SizedBox(width: 10),
-                      Text(timeText, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: scheme.onPrimaryContainer)),
+                      Flexible(
+                        child: Text(timeText, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: scheme.onPrimaryContainer)),
+                      ),
                     ],
                   ),
                 ),
                 if (goal != null) ...[
                   const SizedBox(height: 12),
-                  _GoalResult(goal: goal, seconds: seconds, page: inputVal ?? widget.book.readPages),
+                  _GoalResult(goal: goal, seconds: seconds, page: typed ?? book.readPages),
                 ],
                 const SizedBox(height: 24),
                 _ShakeWidget(
                   shake: isOverLimit,
-                  child: TextField(
-                    controller: controller,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  child: PositionField(
+                    unit: unit,
+                    initialValue: suggested,
+                    total: book.totalPages,
+                    label: switch (unit) {
+                      ProgressUnit.pages => dialogContext.l10n.timerWhatPageStopped,
+                      ProgressUnit.percent => dialogContext.l10n.progressWhatPercentStopped,
+                      ProgressUnit.minutes => dialogContext.l10n.progressWhatTimeStopped,
+                    },
+                    errorText: isOverLimit ? dialogContext.l10n.timerCannotExceedTotal : null,
                     autofocus: true,
-                    onChanged: (val) {
-                      final int? currentInput = int.tryParse(val);
-                      if (currentInput != null && currentInput > widget.book.totalPages) {
-                        HapticFeedback.heavyImpact();
-                      }
-                      setDialogState(() {});
+                    onChanged: (v) {
+                      if (v != null && v > book.totalPages) HapticFeedback.heavyImpact();
+                      setDialogState(() => inputVal = v);
                     },
                     style: TextStyle(
                       color: isOverLimit ? scheme.error : null,
                       fontWeight: isOverLimit ? FontWeight.bold : null,
                     ),
-                    decoration: InputDecoration(
-                      labelText: dialogContext.l10n.timerWhatPageStopped,
-                      prefixIcon: Icon(Icons.menu_book, color: isOverLimit ? scheme.error : scheme.primary),
-                      suffixText: '/ ${widget.book.totalPages}',
-                      errorText: isOverLimit ? dialogContext.l10n.timerCannotExceedTotal : null,
+                    decoration: (label) => InputDecoration(
+                      labelText: label,
+                      // Horas y minutos van en dos campos: sin icono, para que quepan
+                      prefixIcon: unit == ProgressUnit.minutes
+                          ? null
+                          : Icon(book.bookFormat.icon, color: isOverLimit ? scheme.error : scheme.primary),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: isOverLimit ? scheme.error : scheme.primary, 
-                          width: 2
-                        ),
+                        borderSide: BorderSide(color: isOverLimit ? scheme.error : scheme.primary, width: 2),
                       ),
                     ),
                   ),
@@ -542,7 +575,7 @@ class _TimerWidgetState extends ConsumerState<TimerWidget>
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
                 ),
                 onPressed: isOverLimit ? null : () async {
-                  final int newPages = int.tryParse(controller.text) ?? widget.book.readPages;
+                  final int newPages = typed ?? book.readPages;
                   final db = ref.read(databaseProvider);
 
                   // Capturamos el navigator del diálogo ANTES de las operaciones async
@@ -668,7 +701,8 @@ class _GoalChoice {
 
 class _GoalPickerSheet extends StatelessWidget {
   final SessionGoal? current;
-  const _GoalPickerSheet({required this.current});
+  final ProgressUnit unit;
+  const _GoalPickerSheet({required this.current, required this.unit});
 
   @override
   Widget build(BuildContext context) {
@@ -714,10 +748,21 @@ class _GoalPickerSheet extends StatelessWidget {
                 chip(context.l10n.timerMinutes(m), _GoalChoice(SessionGoal.time(m)), current == SessionGoal.time(m)),
             ]),
             const SizedBox(height: 16),
-            Text(context.l10n.timerGoalPages, style: theme.textTheme.labelLarge),
+            Text(
+                switch (unit) {
+                  ProgressUnit.pages => context.l10n.timerGoalPages,
+                  ProgressUnit.percent => context.l10n.timerGoalPercent,
+                  ProgressUnit.minutes => context.l10n.timerGoalPosition,
+                },
+                style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
             chip(
-              current?.untilPage != null ? context.l10n.timerUntilPageN(current!.untilPage!) : context.l10n.timerUntilPageAsk,
+              switch ((unit, current?.untilPage)) {
+                (ProgressUnit.pages, final page?) => context.l10n.timerUntilPageN(page),
+                (ProgressUnit.pages, null) => context.l10n.timerUntilPageAsk,
+                (_, final position?) => context.l10n.timerUntilPosition(unit.short(position)),
+                (_, null) => context.l10n.timerUntilPositionAsk,
+              },
               const _GoalChoice(null, askPage: true),
               current?.untilPage != null,
             ),
@@ -757,7 +802,9 @@ class _GoalRow extends StatelessWidget {
     } else if (g.isTime) {
       text = l10n.timerGoalTimeLabel(g.minutes!);
     } else {
-      text = l10n.timerGoalPageLabel(g.untilPage!);
+      text = g.unit == ProgressUnit.pages
+          ? l10n.timerGoalPageLabel(g.untilPage!)
+          : l10n.timerGoalPositionLabel(g.unit.short(g.untilPage!));
     }
     final color = reached ? context.app.statusFinished : scheme.primary;
 
@@ -815,9 +862,15 @@ class _GoalResult extends StatelessWidget {
       text = met ? l10n.timerGoalMet(goal.minutes!) : l10n.timerGoalMissed(goal.minutes!, missing);
     } else {
       met = goal.pageReached(page);
-      text = met
-          ? l10n.timerPageGoalMet(goal.untilPage!)
-          : l10n.timerPageGoalMissed(goal.untilPage!, goal.untilPage! - page);
+      final unit = goal.unit;
+      final target = goal.untilPage!;
+      if (unit == ProgressUnit.pages) {
+        text = met ? l10n.timerPageGoalMet(target) : l10n.timerPageGoalMissed(target, target - page);
+      } else {
+        text = met
+            ? l10n.timerPositionGoalMet(unit.short(target))
+            : l10n.timerPositionGoalMissed(unit.short(target), unit.short(page));
+      }
     }
     final color = met ? context.app.statusFinished : Theme.of(context).colorScheme.onSurfaceVariant;
     return Text(text, textAlign: TextAlign.center, style: TextStyle(color: color, fontWeight: FontWeight.w700));

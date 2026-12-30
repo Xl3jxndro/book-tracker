@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/side_insets.dart';
 import '../database/database.dart';
 import '../providers/database_provider.dart';
+import '../services/book_format.dart';
 import '../services/text_normalize.dart';
 import '../services/ad_helper.dart';
 import '../services/library_ad_layout.dart';
@@ -185,7 +186,7 @@ class _QuoteCard extends ConsumerWidget {
     final book = quote.book;
     final source = [
       book.title,
-      if (note.pageNumber != null) context.l10n.quotesPageShort(note.pageNumber!),
+      ?note.positionLabel(context.l10n, short: true),
     ].join(' · ');
 
     return Material(

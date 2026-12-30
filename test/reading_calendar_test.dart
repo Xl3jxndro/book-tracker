@@ -10,7 +10,7 @@ ReadingSession _s(DateTime date, {int bookId = 1, int minutes = 0, int pages = 0
     ReadingSession(id: _id++, bookId: bookId, seconds: minutes * 60, pagesRead: pages, date: date);
 
 Book _book(int id, String title) => Book(
-      id: id,
+      format: 0, progressUnit: 0, id: id,
       title: title,
       author: 'Autor',
       totalPages: 300,
