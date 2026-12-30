@@ -328,11 +328,31 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
           const SizedBox(height: 4),
           Text(book.author, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant)),
           const SizedBox(height: AppSpace.sm),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: cs.surface.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(AppRadius.pill)),
-            child: Text(book.category ?? 'General', style: theme.textTheme.labelMedium?.copyWith(color: cs.onSurface)),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              // El formato, salvo en papel (lo habitual)
+              if (book.bookFormat != BookFormat.paper) _headerPill(book.bookFormat.label(context.l10n), theme, icon: book.bookFormat.icon),
+              _headerPill(book.category ?? 'General', theme),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerPill(String text, ThemeData theme, {IconData? icon}) {
+    final cs = context.cs;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: cs.surface.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(AppRadius.pill)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: cs.onSurface), const SizedBox(width: 6)],
+          Flexible(child: Text(text, style: theme.textTheme.labelMedium?.copyWith(color: cs.onSurface))),
         ],
       ),
     );

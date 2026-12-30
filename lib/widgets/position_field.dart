@@ -56,6 +56,7 @@ class _PositionFieldState extends State<PositionField> {
     final value = widget.initialValue;
     _main = TextEditingController(text: value == null ? '' : '${_isTime ? value ~/ 60 : value}');
     _minutes = TextEditingController(text: value == null || !_isTime ? '' : '${value % 60}');
+    if (_isTime && widget.autofocus) _selectAll(_main);
   }
 
   @override
@@ -72,7 +73,27 @@ class _PositionFieldState extends State<PositionField> {
     widget.onChanged(main == null && minutes == null ? null : (main ?? 0) * 60 + (minutes ?? 0));
   }
 
-  InputDecoration _decoration(String label) => widget.decoration?.call(label) ?? InputDecoration(labelText: label);
+  InputDecoration _decoration(String label) {
+    final custom = widget.decoration?.call(label);
+    if (custom != null) return custom;
+    if (!_isTime) return InputDecoration(labelText: label);
+    // Dos campos juntos: con marco, para que se vea que son dos
+    return InputDecoration(
+      labelText: label,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: context.cs.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: context.app.accent, width: 2),
+      ),
+    );
+  }
+
+  /// Horas y minutos se seleccionan al tocarlos: se escribe sin borrar antes.
+  void _selectAll(TextEditingController c) =>
+      c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length);
 
   Widget _field(TextEditingController controller, InputDecoration decoration, {bool autofocus = false}) => TextField(
         controller: controller,
@@ -80,6 +101,7 @@ class _PositionFieldState extends State<PositionField> {
         keyboardType: TextInputType.number,
         // 6 cifras: de sobra para cualquier libro y sin desbordar el número
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+        onTap: _isTime ? () => _selectAll(controller) : null,
         onChanged: (_) => _notify(),
         style: widget.style,
         decoration: decoration,
@@ -106,7 +128,7 @@ class _PositionFieldState extends State<PositionField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(widget.label, style: textTheme.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         Row(
           children: [
             Expanded(child: _field(_main, _decoration(context.l10n.progressHours), autofocus: widget.autofocus)),
