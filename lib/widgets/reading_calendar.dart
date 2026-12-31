@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../database/database.dart';
 import '../l10n/l10n.dart';
+import '../services/book_format.dart';
 import '../services/reading_calendar.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
@@ -415,7 +416,7 @@ class _ReadingCalendarState extends State<ReadingCalendar> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  BookCover(path: booksById[entry.bookId]?.coverUrl, width: 28, height: 42, radius: 4),
+                  BookCover(path: booksById[entry.bookId]?.coverUrl, format: BookFormat.of(booksById[entry.bookId]?.format), width: 28, height: 42, radius: 4),
                   const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(

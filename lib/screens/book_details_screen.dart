@@ -239,7 +239,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
         padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 72, 24, 24),
         child: Column(
           children: [
-            _buildFloatingCover(widget.book.coverUrl, widget.book.id),
+            _buildFloatingCover(widget.book),
             const SizedBox(height: 24),
             Text(widget.book.title, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
             const SizedBox(height: 6),
@@ -322,7 +322,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       padding: EdgeInsets.fromLTRB(AppSpace.xl, MediaQuery.of(context).padding.top + 64, AppSpace.xl, AppSpace.xl),
       child: Column(
         children: [
-          _buildFloatingCover(book.coverUrl, book.id),
+          _buildFloatingCover(book),
           const SizedBox(height: AppSpace.lg),
           Text(book.title, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
           const SizedBox(height: 4),
@@ -571,10 +571,10 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   Widget _buildSectionTitle(String title, ThemeData theme) => Text(title, style: theme.textTheme.headlineSmall);
 
   /// Portada grande; al abrir el libro viaja desde la biblioteca (Hero).
-  Widget _buildFloatingCover(String? url, int bookId) {
+  Widget _buildFloatingCover(Book book) {
     return Hero(
-      tag: widget.heroTag ?? 'cover_$bookId',
-      child: BookCover(path: url, width: 150, height: 225, radius: 14),
+      tag: widget.heroTag ?? 'cover_${book.id}',
+      child: BookCover(path: book.coverUrl, format: book.bookFormat, width: 150, height: 225, radius: 14),
     );
   }
 

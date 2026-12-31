@@ -257,6 +257,20 @@ void main() {
     expect(ids(), [2]);
   });
 
+  testWidgets('sin portada, el marcador lleva el icono del formato', (tester) async {
+    for (final format in BookFormat.values) {
+      for (final width in [28.0, 60.0, 150.0]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.light,
+          home: Center(child: BookCover(path: null, format: format, width: width, height: width * 1.5)),
+        ));
+        expect(find.byIcon(format.icon), findsOneWidget);
+        expect(tester.getSize(find.byType(FittedBox)).width, closeTo(width * 0.42, 0.1));
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
   group('pantallas', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 

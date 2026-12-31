@@ -89,7 +89,7 @@ class BookCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: AppSpace.xs),
           child: Row(
             children: [
-              BookCover(path: book.coverUrl, width: 60, height: 90, dimmed: isDNF, heroTag: 'cover_${book.id}'),
+              BookCover(path: book.coverUrl, format: book.bookFormat, width: 60, height: 90, dimmed: isDNF, heroTag: 'cover_${book.id}'),
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Column(
@@ -189,7 +189,7 @@ class BookGridTile extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                BookCover(path: book.coverUrl, dimmed: isDNF, radius: 12, heroTag: 'cover_${book.id}'),
+                BookCover(path: book.coverUrl, format: book.bookFormat, dimmed: isDNF, radius: 12, heroTag: 'cover_${book.id}'),
                 if (book.status == 1)
                   Positioned(
                     left: 8,
@@ -247,9 +247,10 @@ class BookGridTile extends StatelessWidget {
   }
 }
 
-/// Portada del libro (o un marcador con icono si no tiene).
+/// Portada del libro o, si no tiene, un marcador con el icono de su formato.
 class BookCover extends StatelessWidget {
   final String? path;
+  final BookFormat format;
   final double? width;
   final double? height;
   final double radius;
@@ -258,7 +259,7 @@ class BookCover extends StatelessWidget {
   /// Si se indica, la portada viaja a la pantalla del libro (Hero).
   final String? heroTag;
 
-  const BookCover({super.key, required this.path, this.width, this.height, this.radius = 8, this.dimmed = false, this.heroTag});
+  const BookCover({super.key, required this.path, required this.format, this.width, this.height, this.radius = 8, this.dimmed = false, this.heroTag});
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +282,15 @@ class BookCover extends StatelessWidget {
               ? Image.file(File(path!), fit: BoxFit.cover, width: width, height: height)
               : ColoredBox(
                   color: cs.surfaceContainerHighest,
-                  child: Center(child: Icon(Icons.menu_book_rounded, color: cs.onSurfaceVariant)),
+                  // En proporción a la portada: vale igual en miniatura y en grande
+                  child: Center(
+                    child: FractionallySizedBox(
+                      widthFactor: 0.42,
+                      child: FittedBox(
+                        child: Icon(format.icon, color: cs.onSurfaceVariant, semanticLabel: format.label(context.l10n)),
+                      ),
+                    ),
+                  ),
                 ),
         ),
       ),
