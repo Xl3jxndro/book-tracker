@@ -142,8 +142,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
         ),
         const SizedBox(height: AppSpace.sm),
-        // El total, repartido: solo si se ha escuchado algo
-        if (listened > 0) ...[
+        // El total, repartido: solo si se ha escuchado al menos un minuto
+        if (listened >= 60) ...[
           Row(
             children: [
               Expanded(child: _smallTile(context.l10n.statsTimeRead, _formatReadingTime(totalSeconds - listened), theme)),
@@ -365,13 +365,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     }
 
     // Con algo escuchado este mes, cada barra separa leer (abajo) y escuchar
-    final split = listenedByDay.values.any((v) => v > 0);
+    final split = listenedByDay.values.any((v) => v >= 60);
     final readingColor = ChartColors.reading(Theme.of(context).brightness);
     final listeningColor = ChartColors.listening(Theme.of(context).brightness);
 
     // Escala del eje redonda (10, 20, 30, 60… min); sin lecturas, 0–30
     final maxMin = chartAxisMax((dailySeconds.values.fold(0, (p, c) => c > p ? c : p) / 60).ceil());
     final maxSec = maxMin * 60.0;
+    // Días sin lectura: un punto en la base; con lectura, al menos visible
+    double barHeightOf(int sec) => sec <= 0 ? 4.0 : (sec / maxSec * 150).clamp(6.0, 150.0);
 
     return Padding(
       padding: EdgeInsets.zero,
@@ -440,13 +442,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         children: List.generate(daysInMonth, (index) {
                           final day = index + 1;
                           final sec = dailySeconds[day] ?? 0;
-                          final mins = (sec / 60).round();
                           final isToday = day == now.day;
                           final isSelected = selectedDayIndex == index;
                           final listened = listenedByDay[day] ?? 0;
                           final read = sec - listened;
-                          // Días sin lectura: un punto en la base; con lectura, al menos visible
-                          final double barHeight = sec <= 0 ? 4.0 : (sec / maxSec * 150).clamp(6.0, 150.0);
+                          final barHeight = barHeightOf(sec);
 
                           return Expanded(
                             child: GestureDetector(
@@ -488,30 +488,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                       borderRadius: BorderRadius.circular(2),
                                     ),
                                   ),
-                                  if (isSelected)
-                                    Positioned(
-                                      bottom: barHeight + 8,
-                                      child: Material(
-                                        elevation: 4,
-                                        borderRadius: BorderRadius.circular(6),
-                                        color: context.cs.onSurface,
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                          child: split
-                                              ? Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    _barValue(Icons.menu_book_rounded, read),
-                                                    _barValue(Icons.headphones_rounded, listened),
-                                                  ],
-                                                )
-                                              : Text(
-                                                  context.l10n.statsChartBarMinutes(mins),
-                                                  style: TextStyle(color: context.cs.surface, fontSize: 9, fontWeight: FontWeight.bold),
-                                                ),
-                                        ),
-                                      ),
-                                    ),
                                 ],
                               ),
                             ),
@@ -519,6 +495,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         }),
                       ),
                       ),
+                      // Encima de todas las barras: si no, los días siguientes lo tapan
+                      if (selectedDayIndex case final index? when index < daysInMonth)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: _chartBubble(
+                              index,
+                              daysInMonth,
+                              barHeightOf(dailySeconds[index + 1]!),
+                              split ? listenedByDay[index + 1] ?? 0 : null,
+                              dailySeconds[index + 1]!,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -545,6 +534,44 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ),
             ),
           )
+        ],
+      ),
+    );
+  }
+
+  /// Globo con los minutos del día tocado; con [listened], leer y escuchar aparte.
+  Widget _chartBubble(int index, int days, double barHeight, int? listened, int seconds) {
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: box.maxWidth * (index + 0.5) / days,
+            bottom: barHeight + 8,
+            child: FractionalTranslation(
+              translation: const Offset(-0.5, 0),
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(6),
+                color: context.cs.onSurface,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: listened == null
+                      ? Text(
+                          context.l10n.statsChartBarMinutes((seconds / 60).round()),
+                          style: TextStyle(color: context.cs.surface, fontSize: 9, fontWeight: FontWeight.bold),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _barValue(Icons.menu_book_rounded, seconds - listened),
+                            _barValue(Icons.headphones_rounded, listened),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

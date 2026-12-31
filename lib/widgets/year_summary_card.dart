@@ -85,7 +85,7 @@ class YearSummaryCard extends StatelessWidget {
                   children: [
                     _Stat(value: NumberFormat.decimalPattern(context.languageCode).format(s.pagesRead), label: l10n.yearSummaryPages),
                     _Stat(value: s.readingTimeLabel, label: l10n.yearSummaryReadingTime),
-                    if (s.secondsListened > 0) _Stat(value: s.listeningTimeLabel, label: l10n.yearSummaryListening),
+                    if (s.secondsListened >= 60) _Stat(value: s.listeningTimeLabel, label: l10n.yearSummaryListening),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -181,10 +181,14 @@ class _Stat extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Se reduce para caber entero ("62 h 15 min") en vez de cortarse
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+            // (con alto fijo: todos los recuadros de la fila quedan iguales).
+            SizedBox(
+              height: 27,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+              ),
             ),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white70)),
           ],
