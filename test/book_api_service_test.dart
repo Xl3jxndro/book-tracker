@@ -76,6 +76,56 @@ void main() {
       expect(books[1].thumbnail, isNull);
     });
 
+    group('edición en el idioma de la app', () {
+      Map<String, Object> doc(String title, String author, int cover, String edTitle, int? edCover, String lang) => {
+            'title': title,
+            'author_name': [author],
+            'cover_i': cover,
+            'editions': {
+              'docs': [
+                {'title': edTitle, 'cover_i': ?edCover, 'language': [lang]},
+              ],
+            },
+          };
+      BookApiService api(Map<String, Object> d, [void Function(Uri)? onUrl]) =>
+          BookApiService(googleApiKey: '', client: MockClient((r) async {
+            onUrl?.call(r.url);
+            return _json({'docs': [d]});
+          }));
+      String url(int id) => 'https://covers.openlibrary.org/b/id/$id-M.jpg';
+
+      test('usa su portada al buscar y al sugerir', () async {
+        final d = doc('Cien años de soledad', 'Gabriel García Márquez', 1, 'Cien Años de Soledad', 2, 'spa');
+        Uri? asked;
+        expect((await api(d, (u) => asked = u).searchBooks('cien años')).single.thumbnail, url(2));
+        expect(asked!.queryParameters['lang'], 'es');
+        // Sin 'key' la API real devuelve las ediciones vacías
+        expect(asked!.queryParameters['fields']!.split(','), containsAll(['key', 'editions', 'editions.language']));
+        expect(await api(d).findCover('Cien años de soledad', 'Gabriel'), url(2));
+      });
+
+      test('obra con otro título: se sugiere, pero la búsqueda no mezcla idiomas', () async {
+        final d = doc('Atomic Habits', 'James Clear', 1, 'HABITOS ATOMICOS', 2, 'spa');
+        expect(await api(d).findCover('Hábitos atómicos', 'James Clear'), url(2));
+        final found = (await api(d).searchBooks('habitos')).single;
+        expect((found.title, found.thumbnail), ('Atomic Habits', url(1)));
+      });
+
+      test('sin edición en ese idioma, o sin portada, queda la que haya', () async {
+        final german = doc('Dune', 'Frank Herbert', 1, 'Dune', 2, 'ger');
+        expect(await api(german).findCover('Dune', 'Herbert'), url(1));
+        final noCover = doc('Dune', 'Frank Herbert', 1, 'Dune', null, 'spa');
+        expect(await api(noCover).findCover('Dune', 'Herbert'), url(1));
+      });
+
+      test('por ISBN no se pide idioma', () async {
+        Uri? asked;
+        await api(doc('Dune', 'F', 1, 'Dune', 2, 'spa'), (u) => asked = u).searchByIsbn('9788497592208');
+        expect(asked!.queryParameters.containsKey('lang'), isFalse);
+        expect(asked!.queryParameters['fields'], isNot(contains('editions')));
+      });
+    });
+
     test('429 se informa como límite de búsquedas', () async {
       final api = BookApiService(googleApiKey: '', client: MockClient((_) async => http.Response('', 429)));
       expect(

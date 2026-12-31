@@ -19,12 +19,18 @@ class BookModel {
   final String? category;
   final String? thumbnail;
 
+  /// Edición en el idioma de la app (Open Library agrupa todas en una obra).
+  final String? editionTitle;
+  final String? editionCover;
+
   const BookModel({
     required this.title,
     required this.author,
     required this.pageCount,
     this.category,
     this.thumbnail,
+    this.editionTitle,
+    this.editionCover,
   });
 }
 
@@ -90,13 +96,15 @@ class BookApiService {
       _searchWithFallback(googleQuery: 'isbn:$isbn13', openLibraryCriteria: {'isbn': isbn13});
 
   /// Portada para un libro escrito a mano: la del primer resultado que
-  /// coincida en título y autor. `null` si no hay ninguna clara o si la
+  /// coincida en título y autor, mejor si es de la edición en el idioma de la
+  /// app. `null` si no hay ninguna clara o si la
   /// búsqueda falla (es solo una sugerencia).
   Future<String?> findCover(String title, String author) async {
     try {
       final results = await searchBooks('${title.trim()} ${author.trim()}');
       for (final r in results) {
-        if (r.thumbnail != null && isSameBook(title, author, r)) return r.thumbnail;
+        final cover = r.editionCover ?? r.thumbnail;
+        if (cover != null && isSameBook(title, author, r)) return cover;
       }
     } catch (e) {
       debugPrint('Sugerencia de portada: $e');
@@ -105,13 +113,18 @@ class BookApiService {
   }
 
   /// ¿[result] es el libro [title] de [author]? El título debe ser igual o
-  /// empezar igual (subtítulos) y compartir algún nombre o apellido.
+  /// empezar igual (subtítulos) y compartir algún nombre o apellido. Vale el
+  /// título de la obra ("Atomic Habits") o el de su edición ("Hábitos atómicos").
   static bool isSameBook(String title, String author, BookModel result) {
     List<String> words(String s) =>
         normalizeForSearch(s).split(RegExp(r'[^a-z0-9ñ]+')).where((w) => w.isNotEmpty).toList();
-    final a = words(title).join(' '), b = words(result.title).join(' ');
-    if (a.isEmpty || b.isEmpty) return false;
-    if (a != b && !a.startsWith('$b ') && !b.startsWith('$a ')) return false;
+    final a = words(title).join(' ');
+    bool matches(String? other) {
+      final b = words(other ?? '').join(' ');
+      return a.isNotEmpty && b.isNotEmpty && (a == b || a.startsWith('$b ') || b.startsWith('$a '));
+    }
+
+    if (!matches(result.title) && !matches(result.editionTitle)) return false;
     final names = words(author).where((w) => w.length > 2).toSet();
     return words(result.author).any(names.contains);
   }
@@ -184,7 +197,12 @@ class BookApiService {
     final data = await _getJson(Uri.https('openlibrary.org', '/search.json', {
       ...criteria,
       'limit': '$_maxResults',
-      'fields': 'title,author_name,number_of_pages_median,cover_i',
+      // Con `lang`, cada obra trae su edición en ese idioma. Por ISBN no hace
+      // falta: ya se pide una edición concreta. Ojo: sin `key`, Open Library
+      // devuelve las ediciones vacías.
+      if (!criteria.containsKey('isbn')) 'lang': AppLanguage.code,
+      'fields': 'title,author_name,number_of_pages_median,cover_i'
+          '${criteria.containsKey('isbn') ? '' : ',key,editions,editions.title,editions.cover_i,editions.language'}',
     }));
     final docs = (data['docs'] as List?) ?? const [];
     return docs.map(_parseOpenLibrary).whereType<BookModel>().toList();
@@ -228,6 +246,14 @@ class BookApiService {
     final authors = (doc['author_name'] as List?)?.whereType<String>().toList() ?? const [];
     final coverId = (doc['cover_i'] as num?)?.toInt();
 
+    final edition = _editionInAppLanguage(doc['editions']);
+    final rawEditionTitle = (edition?['title'] as String?)?.trim() ?? '';
+    final editionTitle = rawEditionTitle.isEmpty ? null : cleanOpenLibraryTitle(rawEditionTitle);
+    final editionCover = _openLibraryCover((edition?['cover_i'] as num?)?.toInt());
+    // En la lista de búsqueda, solo si el título es el mismo: si no, saldría
+    // "Atomic Habits" con la portada de "Hábitos atómicos"
+    final sameTitle = editionTitle != null && normalizeForSearch(editionTitle) == normalizeForSearch(title);
+
     return BookModel(
       title: title,
       // Open Library repite autores entre ediciones: los deduplicamos
@@ -235,8 +261,26 @@ class BookApiService {
       pageCount: (doc['number_of_pages_median'] as num?)?.toInt() ?? 0,
       // Sus "subjects" son etiquetas muy variadas; mejor no adivinar la categoría
       category: null,
-      thumbnail: coverId == null ? null : 'https://covers.openlibrary.org/b/id/$coverId-M.jpg',
+      thumbnail: (sameTitle ? editionCover : null) ?? _openLibraryCover(coverId),
+      editionTitle: editionTitle,
+      editionCover: editionCover,
     );
+  }
+
+  // Las obras sin portada pueden traer -1
+  static String? _openLibraryCover(int? id) =>
+      id == null || id <= 0 ? null : 'https://covers.openlibrary.org/b/id/$id-M.jpg';
+
+  /// Open Library devuelve la edición más parecida aunque no esté en el idioma
+  /// pedido, así que se comprueba.
+  static Map<String, dynamic>? _editionInAppLanguage(dynamic editions) {
+    final docs = editions is Map<String, dynamic> ? editions['docs'] : null;
+    if (docs is! List) return null;
+    final code = AppLanguage.code == 'es' ? 'spa' : 'eng';
+    for (final e in docs.whereType<Map<String, dynamic>>()) {
+      if ((e['language'] as List?)?.contains(code) ?? false) return e;
+    }
+    return null;
   }
 
   // --- HTTP común ---
