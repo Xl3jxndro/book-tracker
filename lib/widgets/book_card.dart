@@ -30,7 +30,7 @@ String bookStatusLine(Book book, [AppLocalizations? l10n]) {
   };
 }
 
-/// Icono del formato junto al estado (los libros en papel no llevan).
+/// Icono del formato junto al estado (también en papel).
 class _FormatIcon extends StatelessWidget {
   final Book book;
   final Color color;
@@ -40,7 +40,6 @@ class _FormatIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final format = book.bookFormat;
-    if (format == BookFormat.paper) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(right: 4),
       child: Icon(format.icon, size: size, color: color, semanticLabel: format.label(context.l10n)),
