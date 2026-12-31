@@ -1,4 +1,5 @@
 import '../database/database.dart';
+import 'book_format.dart';
 import 'reading_challenge.dart';
 
 /// Resumen de un año de lectura para la tarjeta que se comparte.
@@ -10,6 +11,16 @@ class YearSummary {
   final int? goal;
   final int pagesRead;
   final int secondsRead;
+
+  /// Parte de [secondsRead] que fue escuchando audiolibros.
+  final int secondsListened;
+
+  /// Terminados en el año por formato.
+  final Map<BookFormat, int> finishedByFormat;
+
+  /// Duración de los audiolibros terminados, en minutos (se midieran o no
+  /// sus sesiones con el cronómetro).
+  final int audioMinutesFinished;
   final int readingDays;
   final int longestStreak;
   final String? topCategory;
@@ -23,6 +34,9 @@ class YearSummary {
     required this.goal,
     required this.pagesRead,
     required this.secondsRead,
+    this.secondsListened = 0,
+    this.finishedByFormat = const {},
+    this.audioMinutesFinished = 0,
     required this.readingDays,
     required this.longestStreak,
     required this.topCategory,
@@ -31,9 +45,16 @@ class YearSummary {
 
   bool get isEmpty => booksFinished == 0 && pagesRead == 0 && secondsRead == 0;
 
-  /// "12 h 30 min", "45 min"…
-  String get readingTimeLabel {
-    final minutes = secondsRead ~/ 60;
+  /// ¿Hay algo que no sea papel? (si no, la tarjeta no habla de formatos)
+  bool get hasFormats =>
+      secondsListened > 0 || finishedByFormat.entries.any((e) => e.key != BookFormat.paper && e.value > 0);
+
+  /// Tiempo leyendo, sin los audiolibros: "12 h 30 min", "45 min"…
+  String get readingTimeLabel => _timeLabel(secondsRead - secondsListened);
+  String get listeningTimeLabel => _timeLabel(secondsListened);
+
+  static String _timeLabel(int seconds) {
+    final minutes = seconds ~/ 60;
     if (minutes < 60) return '$minutes min';
     final h = minutes ~/ 60, m = minutes % 60;
     return m == 0 ? '$h h' : '$h h $m min';
@@ -93,6 +114,9 @@ class YearSummary {
       goal: goal,
       pagesRead: yearSessions.fold(0, (sum, s) => sum + s.pagesRead),
       secondsRead: yearSessions.fold(0, (sum, s) => sum + s.seconds),
+      secondsListened: listenedSeconds(yearSessions, books),
+      finishedByFormat: countByFormat(finished),
+      audioMinutesFinished: finished.fold(0, (sum, b) => b.isAudiobook ? sum + b.totalPages : sum),
       readingDays: days.length,
       longestStreak: longest,
       topCategory: top,

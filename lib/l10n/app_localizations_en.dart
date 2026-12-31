@@ -3257,5 +3257,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whatsNew160FilterText =>
-      'Filter by format, and see in Stats how many of each you\'ve finished.';
+      'Filter by format, and compare in Stats what you read and what you listen to.';
+
+  @override
+  String get statusListening => 'Listening';
+
+  @override
+  String bookCardStatusListening(int percent) {
+    return 'Listening · $percent%';
+  }
+
+  @override
+  String get detailsListeningSession => 'Listening session';
+
+  @override
+  String get detailsListenAgain => 'Listen again';
+
+  @override
+  String get detailsListenAgainTitle => 'Listen again?';
+
+  @override
+  String get detailsListeningCompleted => 'Finished listening!';
+
+  @override
+  String get timerListeningTime => 'LISTENING TIME';
+
+  @override
+  String get timerFinishListening => 'Finish listening';
+
+  @override
+  String get widgetSessionListening => 'LISTENING';
+
+  @override
+  String get widgetStatusListening => 'Listening';
+
+  @override
+  String get statsTimeRead => 'Time reading';
+
+  @override
+  String get statsTimeListened => 'Time listening';
+
+  @override
+  String get statsChartReading => 'Reading';
+
+  @override
+  String get statsChartListening => 'Listening';
+
+  @override
+  String get yearSummaryListening => 'listening';
+
+  @override
+  String get achievementFirstListenName => 'First Listen';
+
+  @override
+  String get achievementFirstListenDesc => '1 audiobook finished';
+
+  @override
+  String get achievementAllFormatsName => 'All-Rounder';
+
+  @override
+  String get achievementAllFormatsDesc => 'One book finished in every format';
+
+  @override
+  String get achievementGoodEarName => 'Good Ear';
+
+  @override
+  String get achievementGoodEarDesc => '50 hours of listening';
+
+  @override
+  String get addBookCoverSuggestion => 'Is this the cover?';
+
+  @override
+  String get addBookCoverUse => 'Use it';
+
+  @override
+  String get addBookCoverReject => 'Not it';
+
+  @override
+  String get whatsNew160CoverTitle => 'Covers that find themselves';
+
+  @override
+  String get whatsNew160CoverText =>
+      'Type a book in by hand and I\'ll suggest its cover for you to confirm.';
 }

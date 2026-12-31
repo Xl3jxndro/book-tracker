@@ -23,6 +23,7 @@ class WhatsNew {
           (Icons.library_books_rounded, l.whatsNew160FormatsTitle, l.whatsNew160FormatsText),
           (Icons.headphones_rounded, l.whatsNew160AudioTitle, l.whatsNew160AudioText),
           (Icons.filter_list_rounded, l.whatsNew160FilterTitle, l.whatsNew160FilterText),
+          (Icons.image_search_rounded, l.whatsNew160CoverTitle, l.whatsNew160CoverText),
         ]),
         ReleaseNotes('1.5.0', [
           (Icons.screen_lock_portrait_rounded, l.whatsNew150LockScreenTitle, l.whatsNew150LockScreenText),

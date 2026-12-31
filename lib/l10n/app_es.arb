@@ -2108,5 +2108,38 @@
   "whatsNew160AudioTitle": "Audiolibros por tiempo",
   "whatsNew160AudioText": "Guarda en qué minuto quedaste, sin inventar páginas. Y los ebooks, por páginas o porcentaje.",
   "whatsNew160FilterTitle": "Tu biblioteca por formato",
-  "whatsNew160FilterText": "Filtra por formato y mira en Estadísticas cuántos has terminado de cada uno."
+  "whatsNew160FilterText": "Filtra por formato y compara en Estadísticas lo que lees y lo que escuchas.",
+  "statusListening": "Escuchando",
+  "bookCardStatusListening": "Escuchando · {percent}%",
+  "@bookCardStatusListening": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsListeningSession": "Sesión de escucha",
+  "detailsListenAgain": "Volver a escuchar",
+  "detailsListenAgainTitle": "¿Nueva escucha?",
+  "detailsListeningCompleted": "¡Escucha completada!",
+  "timerListeningTime": "TIEMPO DE ESCUCHA",
+  "timerFinishListening": "Finalizar escucha",
+  "widgetSessionListening": "ESCUCHANDO",
+  "widgetStatusListening": "Escuchando",
+  "statsTimeRead": "Tiempo leído",
+  "statsTimeListened": "Tiempo escuchado",
+  "statsChartReading": "Lectura",
+  "statsChartListening": "Escucha",
+  "yearSummaryListening": "escuchando",
+  "achievementFirstListenName": "Primera Escucha",
+  "achievementFirstListenDesc": "1 audiolibro terminado",
+  "achievementAllFormatsName": "Todoterreno",
+  "achievementAllFormatsDesc": "Un libro terminado en cada formato",
+  "achievementGoodEarName": "Buen Oído",
+  "achievementGoodEarDesc": "50 horas de escucha",
+  "addBookCoverSuggestion": "¿Es esta la portada?",
+  "addBookCoverUse": "Usar",
+  "addBookCoverReject": "No es",
+  "whatsNew160CoverTitle": "Portadas que se buscan solas",
+  "whatsNew160CoverText": "Si escribes el libro a mano, te propongo su portada para que la confirmes."
 }

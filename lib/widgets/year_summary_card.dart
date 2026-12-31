@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../services/book_format.dart';
 import '../services/year_summary.dart';
 
 /// Tarjeta "Mi año lector" para compartir como imagen (formato 9:16, el de
@@ -58,6 +59,10 @@ class YearSummaryCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (s.hasFormats && s.booksFinished > 0) ...[
+                  const SizedBox(height: 10),
+                  _Formats(summary: s),
+                ],
                 if (goal != null) ...[
                   const SizedBox(height: 14),
                   ClipRRect(
@@ -80,6 +85,7 @@ class YearSummaryCard extends StatelessWidget {
                   children: [
                     _Stat(value: NumberFormat.decimalPattern(context.languageCode).format(s.pagesRead), label: l10n.yearSummaryPages),
                     _Stat(value: s.readingTimeLabel, label: l10n.yearSummaryReadingTime),
+                    if (s.secondsListened > 0) _Stat(value: s.listeningTimeLabel, label: l10n.yearSummaryListening),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -106,7 +112,7 @@ class YearSummaryCard extends StatelessWidget {
                       for (final book in s.recentFinished)
                         Padding(
                           padding: const EdgeInsets.only(right: 10),
-                          child: _Cover(path: book.coverUrl, title: book.title),
+                          child: _Cover(path: book.coverUrl, title: book.title, format: book.bookFormat),
                         ),
                     ],
                   ),
@@ -123,6 +129,37 @@ class YearSummaryCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "📖 8 en papel   📱 3 ebooks   🎧 5 audiolibros · 45 h" (solo los que haya).
+class _Formats extends StatelessWidget {
+  final YearSummary summary;
+  const _Formats({required this.summary});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final audio = summary.audioMinutesFinished;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          for (final MapEntry(key: format, value: count) in summary.finishedByFormat.entries)
+            if (count > 0) ...[
+              Icon(format.icon, size: 16, color: Colors.white70),
+              const SizedBox(width: 5),
+              Text(
+                '$count ${format.countLabel(l10n, count)}'
+                '${format == BookFormat.audiobook && audio > 0 ? ' · ${ProgressUnit.minutes.short(audio)}' : ''}',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 14),
+            ],
+        ],
       ),
     );
   }
@@ -160,7 +197,8 @@ class _Stat extends StatelessWidget {
 class _Cover extends StatelessWidget {
   final String? path;
   final String title;
-  const _Cover({required this.path, required this.title});
+  final BookFormat format;
+  const _Cover({required this.path, required this.title, required this.format});
 
   @override
   Widget build(BuildContext context) {
@@ -176,8 +214,17 @@ class _Cover extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.15),
                 padding: const EdgeInsets.all(4),
                 alignment: Alignment.center,
-                child: Text(title, maxLines: 4, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(format.icon, size: 20, color: Colors.white70),
+                    const SizedBox(height: 4),
+                    Flexible(
+                      child: Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
               ),
       ),
     );

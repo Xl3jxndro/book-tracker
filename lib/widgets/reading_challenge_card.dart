@@ -7,6 +7,7 @@ import '../database/database.dart';
 import '../l10n/l10n.dart';
 import '../providers/today_provider.dart';
 import '../providers/yearly_goal_provider.dart';
+import '../services/book_format.dart';
 import '../services/reading_challenge.dart';
 import '../theme/app_colors.dart';
 
@@ -85,7 +86,7 @@ class ReadingChallengeCard extends ConsumerWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  leading: Icon(Icons.check_circle_rounded, color: context.app.statusFinished),
+                  leading: Icon(book.bookFormat.icon, color: context.app.statusFinished, semanticLabel: book.bookFormat.label(context.l10n)),
                   title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(book.author, maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: Text(fmt.format(book.finishedAt!), style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12)),
@@ -122,7 +123,7 @@ class _NoGoal extends StatelessWidget {
           children: [
             Icon(Icons.emoji_events_outlined, color: context.app.rating),
             const SizedBox(width: 10),
-            Text(context.l10n.challengeTitleWithYear('$year'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            Expanded(child: Text(context.l10n.challengeTitleWithYear('$year'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
           ],
         ),
         const SizedBox(height: 8),
@@ -133,10 +134,11 @@ class _NoGoal extends StatelessWidget {
           style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 13),
         ),
         const SizedBox(height: 16),
-        Row(
+        // Wrap: con letra grande el segundo botón baja de línea
+        Wrap(
+          spacing: 8,
           children: [
             ElevatedButton.icon(onPressed: onCreate, icon: const Icon(Icons.flag_rounded), label: Text(context.l10n.challengeCreate)),
-            const SizedBox(width: 8),
             if (finished > 0) TextButton(onPressed: onShowBooks, child: Text(context.l10n.challengeShowBooks)),
           ],
         ),

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +96,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final pagesFromSessions = sessions.fold<int>(0, (sum, s) => sum + s.pagesRead);
     final totalPagesRead = math.max(pagesFromBooks, pagesFromSessions);
     final totalSeconds = sessions.fold<int>(0, (sum, s) => sum + s.seconds);
+    final listened = listenedSeconds(sessions, books);
+    final finishedByFormat = countByFormat(ReadingChallenge.finishedBooks(books));
     final readingDays = StreakSave.withSavedDays(sessions.map((s) => s.date), ref.watch(streakSaveProvider).savedDays);
     final streak = ReadingStreak.current(readingDays, DateTime.now());
     final bestStreak = ReadingStreak.best(readingDays);
@@ -139,14 +142,25 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
         ),
         const SizedBox(height: AppSpace.sm),
+        // El total, repartido: solo si se ha escuchado algo
+        if (listened > 0) ...[
+          Row(
+            children: [
+              Expanded(child: _smallTile(context.l10n.statsTimeRead, _formatReadingTime(totalSeconds - listened), theme)),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(child: _smallTile(context.l10n.statsTimeListened, _formatReadingTime(listened), theme)),
+            ],
+          ),
+          const SizedBox(height: AppSpace.sm),
+        ],
         // Solo si hay libros en más formatos que papel
         if (completedBooks > 0 && books.any((b) => b.bookFormat != BookFormat.paper)) ...[
-          _buildFormatsTile(countByFormat(ReadingChallenge.finishedBooks(books)), theme),
+          _buildFormatsTile(finishedByFormat, theme),
           const SizedBox(height: AppSpace.sm),
         ],
         ReadingChallengeCard(books: books),
         const SizedBox(height: AppSpace.sm),
-        _tile(child: _buildMonthlyActivityChart(sessions, isDark)),
+        _tile(child: _buildMonthlyActivityChart(sessions, books, isDark)),
         const SizedBox(height: AppSpace.sm),
         _tile(
           child: ReadingCalendar(
@@ -155,7 +169,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             savedDays: ref.watch(streakSaveProvider).savedDays,
           ),
         ),
-        NativeAdCard(adUnitId: AdHelper.statsNativeAdUnitId, margin: const EdgeInsets.only(top: AppSpace.sm)),
+        if (Platform.isAndroid) NativeAdCard(adUnitId: AdHelper.statsNativeAdUnitId, margin: const EdgeInsets.only(top: AppSpace.sm)),
         const SizedBox(height: AppSpace.sm),
         _tile(
           child: Column(
@@ -170,8 +184,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         const SizedBox(height: AppSpace.xxl),
         Text(context.l10n.statsAchievementsTitle, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpace.sm),
-        _buildAchievements(completedBooks, totalPagesRead, totalSeconds, streak, isDark),
-        NativeAdCard(adUnitId: AdHelper.statsNativeAdUnitId, margin: const EdgeInsets.only(top: AppSpace.md)),
+        _buildAchievements(completedBooks, totalPagesRead, totalSeconds, streak, finishedByFormat, listened, isDark),
+        if (Platform.isAndroid) NativeAdCard(adUnitId: AdHelper.statsNativeAdUnitId, margin: const EdgeInsets.only(top: AppSpace.md)),
       ],
     ));
   }
@@ -197,11 +211,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       const SizedBox(height: 6),
                       Text('$count', style: theme.textTheme.titleLarge),
                       Text(
-                        switch (format) {
-                          BookFormat.paper => l10n.statsFormatPaper(count),
-                          BookFormat.ebook => l10n.statsFormatEbook(count),
-                          BookFormat.audiobook => l10n.statsFormatAudiobook(count),
-                        },
+                        format.countLabel(l10n, count),
                         style: theme.textTheme.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
                       ),
                     ],
@@ -340,16 +350,24 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ),
       );
 
-  Widget _buildMonthlyActivityChart(List<ReadingSession> sessions, bool isDark) {
+  Widget _buildMonthlyActivityChart(List<ReadingSession> sessions, List<Book> books, bool isDark) {
     final now = DateTime.now();
     final daysInMonth = DateUtils.getDaysInMonth(now.year, now.month);
     final Map<int, int> dailySeconds = {for (var i = 1; i <= daysInMonth; i++) i: 0};
 
+    final audioIds = {for (final b in books) if (b.isAudiobook) b.id};
+    final listenedByDay = <int, int>{};
     for (var s in sessions) {
       if (s.date.year == now.year && s.date.month == now.month) {
+        if (audioIds.contains(s.bookId)) listenedByDay[s.date.day] = (listenedByDay[s.date.day] ?? 0) + s.seconds;
         dailySeconds[s.date.day] = (dailySeconds[s.date.day] ?? 0) + s.seconds;
       }
     }
+
+    // Con algo escuchado este mes, cada barra separa leer (abajo) y escuchar
+    final split = listenedByDay.values.any((v) => v > 0);
+    final readingColor = ChartColors.reading(Theme.of(context).brightness);
+    final listeningColor = ChartColors.listening(Theme.of(context).brightness);
 
     // Escala del eje redonda (10, 20, 30, 60… min); sin lecturas, 0–30
     final maxMin = chartAxisMax((dailySeconds.values.fold(0, (p, c) => c > p ? c : p) / 60).ceil());
@@ -362,9 +380,20 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 45, bottom: 25),
-            child: Text(
-              DateFormat.yMMMM(context.languageCode).format(now).toUpperCase(),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: context.app.accent, letterSpacing: 1),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  DateFormat.yMMMM(context.languageCode).format(now).toUpperCase(),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: context.app.accent, letterSpacing: 1),
+                ),
+                if (split) ...[
+                  _chartLegend(readingColor, context.l10n.statsChartReading),
+                  _chartLegend(listeningColor, context.l10n.statsChartListening),
+                ],
+              ],
             ),
           ),
           Row(
@@ -414,6 +443,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           final mins = (sec / 60).round();
                           final isToday = day == now.day;
                           final isSelected = selectedDayIndex == index;
+                          final listened = listenedByDay[day] ?? 0;
+                          final read = sec - listened;
                           // Días sin lectura: un punto en la base; con lectura, al menos visible
                           final double barHeight = sec <= 0 ? 4.0 : (sec / maxSec * 150).clamp(6.0, 150.0);
 
@@ -433,6 +464,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                 alignment: Alignment.bottomCenter,
                                 clipBehavior: Clip.none,
                                 children: [
+                                  if (split && sec > 0)
+                                    SizedBox(
+                                      width: isSelected ? 8 : 6,
+                                      height: barHeight,
+                                      child: Column(
+                                        children: [
+                                          if (listened > 0) Expanded(flex: listened, child: _barSegment(listeningColor)),
+                                          if (listened > 0 && read > 0) const SizedBox(height: 2),
+                                          if (read > 0) Expanded(flex: read, child: _barSegment(readingColor)),
+                                        ],
+                                      ),
+                                    )
+                                  else
                                   AnimatedContainer(
                                     duration: const Duration(milliseconds: 300),
                                     width: isSelected ? 8 : 6,
@@ -453,10 +497,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                         color: context.cs.onSurface,
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                          child: Text(
-                                            context.l10n.statsChartBarMinutes(mins),
-                                            style: TextStyle(color: context.cs.surface, fontSize: 9, fontWeight: FontWeight.bold),
-                                          ),
+                                          child: split
+                                              ? Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    _barValue(Icons.menu_book_rounded, read),
+                                                    _barValue(Icons.headphones_rounded, listened),
+                                                  ],
+                                                )
+                                              : Text(
+                                                  context.l10n.statsChartBarMinutes(mins),
+                                                  style: TextStyle(color: context.cs.surface, fontSize: 9, fontWeight: FontWeight.bold),
+                                                ),
                                         ),
                                       ),
                                     ),
@@ -498,6 +550,30 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
   }
 
+  Widget _barSegment(Color color) =>
+      Container(decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)));
+
+  Widget _barValue(IconData icon, int seconds) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 10, color: context.cs.surface),
+          const SizedBox(width: 3),
+          Text(
+            context.l10n.statsChartBarMinutes((seconds / 60).round()),
+            style: TextStyle(color: context.cs.surface, fontSize: 9, fontWeight: FontWeight.bold),
+          ),
+        ],
+      );
+
+  Widget _chartLegend(Color color, String label) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 6),
+          Text(label, style: TextStyle(fontSize: 11, color: context.cs.onSurfaceVariant)),
+        ],
+      );
+
   Widget _buildGenreSection(List<Book> books, bool isDark) {
     final Map<String, int> genreCounts = {};
     for (var book in books) {
@@ -538,7 +614,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 
   // --- LOGROS DESAFIANTES (CORTO, MEDIO Y LARGO PLAZO) ---
-  Widget _buildAchievements(int completed, int pages, int seconds, int streak, bool isDark) {
+  Widget _buildAchievements(int completed, int pages, int seconds, int streak, Map<BookFormat, int> byFormat, int listened, bool isDark) {
     final totalHours = seconds / 3600;
     final l10n = context.l10n;
 
@@ -547,12 +623,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         _achievementCategory(l10n.achievementCategoryEarly, isDark),
         _achievementRow(l10n.achievementHabitFormedName, l10n.achievementHabitFormedDesc, streak, 21, Icons.auto_awesome, isDark),
         _achievementRow(l10n.achievementSprinterName, l10n.achievementSprinterDesc, pages, 500, Icons.bolt_rounded, isDark),
+        _achievementRow(l10n.achievementFirstListenName, l10n.achievementFirstListenDesc, byFormat[BookFormat.audiobook]!, 1, Icons.headphones_rounded, isDark),
+        _achievementRow(l10n.achievementAllFormatsName, l10n.achievementAllFormatsDesc, byFormat.values.where((n) => n > 0).length, BookFormat.values.length, Icons.devices_rounded, isDark),
         
         const SizedBox(height: 20),
         
         _achievementCategory(l10n.achievementCategorySerious, isDark),
         _achievementRow(l10n.achievementVoraciousReaderName, l10n.achievementVoraciousReaderDesc, completed, 50, Icons.menu_book_rounded, isDark),
         _achievementRow(l10n.achievementHalfMarathonName, l10n.achievementHalfMarathonDesc, totalHours.toInt(), 250, Icons.timer_outlined, isDark),
+        _achievementRow(l10n.achievementGoodEarName, l10n.achievementGoodEarDesc, listened ~/ 3600, 50, Icons.hearing_rounded, isDark),
         _achievementRow(l10n.achievementPureConsistencyName, l10n.achievementPureConsistencyDesc, streak, 100, Icons.local_fire_department_rounded, isDark),
 
         const SizedBox(height: 20),

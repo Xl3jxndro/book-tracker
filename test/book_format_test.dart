@@ -6,6 +6,10 @@ import 'package:book_tracker/l10n/app_localizations_en.dart';
 import 'package:book_tracker/l10n/app_localizations_es.dart';
 import 'package:book_tracker/providers/database_provider.dart';
 import 'package:book_tracker/screens/home_screen.dart';
+import 'package:book_tracker/screens/stats_screen.dart';
+import 'package:book_tracker/services/book_api_service.dart';
+import 'package:book_tracker/services/year_summary.dart';
+import 'package:book_tracker/widgets/year_summary_card.dart';
 import 'package:book_tracker/services/backup_service.dart';
 import 'package:book_tracker/services/book_format.dart';
 import 'package:book_tracker/services/goodreads_import.dart';
@@ -20,6 +24,9 @@ import 'package:book_tracker/widgets/timer_widget.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:http/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,7 +117,7 @@ void main() {
     expect(_percent().progressDetail(_es), 'Ebook');
     expect(_percent().progressPercent, 25);
 
-    expect(bookStatusLine(_audio()), 'Leyendo · 29%');
+    expect(bookStatusLine(_audio()), 'Escuchando · 29%');
     expect(bookStatusLine(_audio(read: 0, status: 0)), 'Pendiente · 11 h 20 min');
     expect(bookStatusLine(_audio(read: 0, total: 0, status: 0)), 'Pendiente');
     expect(bookStatusLine(_percent(read: 0, status: 0)), 'Pendiente');
@@ -271,6 +278,60 @@ void main() {
     }
   });
 
+  test('portada sugerida: solo si coinciden título y autor', () {
+    BookModel r(String title, String author) => BookModel(title: title, author: author, pageCount: 0);
+    expect(BookApiService.isSameBook('Hábitos atómicos', 'james clear', r('Habitos Atomicos: cambios pequeños', 'James Clear')), isTrue);
+    expect(BookApiService.isSameBook('Satanás', 'Mario Mendoza', r('Satanas', 'Mendoza')), isTrue);
+    expect(BookApiService.isSameBook('Dune', 'Herbert', r('Dune', 'Otro Autor')), isFalse);
+    expect(BookApiService.isSameBook('It', 'Stephen King', r('Itinerario', 'Stephen King')), isFalse);
+    expect(BookApiService.isSameBook('Titulo', 'Autor', r('Titulo', 'Autor desconocido')), isTrue);
+  });
+
+  test('mi año lector separa leer y escuchar y cuenta por formato', () {
+    final end = DateTime(2026, 5, 2);
+    final books = [
+      _book(id: 1, status: 2).copyWith(finishedAt: Value(end)),
+      _audio(read: 680, status: 2).copyWith(id: 2, finishedAt: Value(end)),
+      _audio(read: 680, status: 2).copyWith(id: 3, finishedAt: Value(DateTime(2025))),
+    ];
+    ReadingSession s(int id, int book, int sec) => ReadingSession(id: id, bookId: book, seconds: sec, pagesRead: 0, date: end);
+    final y = YearSummary.compute(year: 2026, books: books, sessions: [s(1, 1, 3600), s(2, 2, 1800)]);
+    expect((y.secondsRead, y.secondsListened, y.readingTimeLabel, y.listeningTimeLabel), (5400, 1800, '1 h', '30 min'));
+    expect(y.finishedByFormat, {BookFormat.paper: 1, BookFormat.ebook: 0, BookFormat.audiobook: 1});
+    expect((y.audioMinutesFinished, y.hasFormats), (680, true));
+    expect(YearSummary.compute(year: 2026, books: books.take(1).toList(), sessions: const []).hasFormats, isFalse);
+  });
+
+  testWidgets('la tarjeta del año cabe con todo lleno y formatos', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: Center(
+        child: YearSummaryCard(
+          summary: YearSummary(
+            year: 2026,
+            booksFinished: 123,
+            goal: 100,
+            pagesRead: 1234567,
+            secondsRead: 999 * 3600 + 59 * 60,
+            secondsListened: 400 * 3600,
+            finishedByFormat: const {BookFormat.paper: 80, BookFormat.ebook: 23, BookFormat.audiobook: 20},
+            audioMinutesFinished: 400 * 60 + 25,
+            readingDays: 365,
+            longestStreak: 365,
+            topCategory: 'Ciencia ficción y fantasía épica',
+            recentFinished: [_audio(), _percent(), _book()],
+          ),
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(find.text('20 audiolibros · 400 h 25 min'), findsOneWidget);
+    expect(find.text('599 h 59 min'), findsOneWidget);
+    expect(find.text('escuchando'), findsOneWidget);
+    expect(find.byIcon(Icons.headphones_rounded), findsNWidgets(2));
+  });
+
   group('pantallas', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -351,6 +412,74 @@ void main() {
       final book = (await tester.runAsync(() => db.select(db.books).getSingle()))!;
       expect((book.bookFormat, book.unit, book.totalPages), (BookFormat.ebook, ProgressUnit.percent, 100));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('libro escrito a mano: propone su portada y solo la pone si se acepta', (tester) async {
+      final tmp = Directory.systemTemp.createTempSync('fmt_cover');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'), (_) async => tmp.path);
+      final png = File('assets/icon/app_icon.png').readAsBytesSync();
+      final requests = <Uri>[];
+      final api = BookApiService(
+        googleApiKey: '',
+        client: MockClient((r) async {
+          requests.add(r.url);
+          if (r.url.host.startsWith('covers')) return http.Response.bytes(png, 200, headers: {'content-type': 'image/png'});
+          return http.Response(jsonEncode({
+            'docs': [
+              {'title': 'Dune Messiah', 'author_name': ['Otra Persona'], 'cover_i': 1},
+              {'title': 'Dune', 'author_name': ['Frank Herbert'], 'cover_i': 2},
+            ],
+          }), 200);
+        }),
+      );
+      final db = _memoryDb();
+      await pump(tester, db, AddBookSheet(bookApi: api));
+      await tester.enterText(field('Título del libro'), 'Dune');
+      await tester.enterText(field('Autor'), 'Herbert');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(requests, isEmpty, reason: 'espera a que se deje de escribir');
+      await tester.pump(const Duration(milliseconds: 800));
+      // La descarga escribe un archivo de verdad: alternar E/S real y bombeo
+      for (var i = 0; i < 40 && find.text('¿Es esta la portada?').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(requests.last.path, '/b/id/2-M.jpg');
+      expect(find.text('¿Es esta la portada?'), findsOneWidget);
+      expect(find.byIcon(Icons.add_a_photo_rounded), findsOneWidget, reason: 'aún sin portada');
+      await tester.tap(find.text('Usar'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Es esta la portada?'), findsNothing);
+      expect(find.byIcon(Icons.add_a_photo_rounded), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Estadísticas separa leer de escuchar', (tester) async {
+      await initializeDateFormatting('es');
+      final db = _memoryDb();
+      await tester.runAsync(() async {
+        final paper = await db.insertBook(_row(_book(read: 0, status: 0)));
+        final audio = await db.insertBook(_row(_audio(read: 0, status: 0)));
+        await db.logProgress(paper, 20, additionalSeconds: 1200);
+        await db.logProgress(audio, 680, additionalSeconds: 2400);
+      });
+      await pump(tester, db, const StatsScreen(), size: const Size(390, 4000));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(find.text('Tiempo leído'), findsOneWidget);
+      expect(find.text('Tiempo escuchado'), findsOneWidget);
+      expect(find.text('Lectura'), findsOneWidget);
+      expect(find.text('Escucha'), findsOneWidget);
+      expect(find.text('Primera Escucha'), findsOneWidget);
+      expect(find.text('Buen Oído'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Suelta los streams de Drift con el reloj de la prueba aún en marcha: si
+      // no, cerrar la base de datos se queda esperando para siempre
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('al terminar de escuchar propone avanzar lo que duró la sesión', (tester) async {

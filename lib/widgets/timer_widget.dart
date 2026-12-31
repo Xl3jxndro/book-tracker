@@ -385,7 +385,7 @@ class TimerWidgetState extends ConsumerState<TimerWidget>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _isPaused ? context.l10n.timerSessionPaused : context.l10n.timerReadingTime,
+                _isPaused ? context.l10n.timerSessionPaused : (widget.book.isAudiobook ? context.l10n.timerListeningTime : context.l10n.timerReadingTime),
                 style: TextStyle(
                   fontSize: 12, 
                   fontWeight: FontWeight.bold, 
@@ -451,7 +451,7 @@ class TimerWidgetState extends ConsumerState<TimerWidget>
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     ),
                     child: Text(
-                      context.l10n.timerFinishReading,
+                      widget.book.isAudiobook ? context.l10n.timerFinishListening : context.l10n.timerFinishReading,
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
                     ),

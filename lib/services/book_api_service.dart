@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import 'app_language.dart';
+import 'text_normalize.dart';
 
 /// Resultado de búsqueda de un libro.
 class BookModel {
@@ -87,6 +88,33 @@ class BookApiService {
   /// Búsqueda exacta por ISBN-13 (del escáner de códigos de barras).
   Future<List<BookModel>> searchByIsbn(String isbn13) =>
       _searchWithFallback(googleQuery: 'isbn:$isbn13', openLibraryCriteria: {'isbn': isbn13});
+
+  /// Portada para un libro escrito a mano: la del primer resultado que
+  /// coincida en título y autor. `null` si no hay ninguna clara o si la
+  /// búsqueda falla (es solo una sugerencia).
+  Future<String?> findCover(String title, String author) async {
+    try {
+      final results = await searchBooks('${title.trim()} ${author.trim()}');
+      for (final r in results) {
+        if (r.thumbnail != null && isSameBook(title, author, r)) return r.thumbnail;
+      }
+    } catch (e) {
+      debugPrint('Sugerencia de portada: $e');
+    }
+    return null;
+  }
+
+  /// ¿[result] es el libro [title] de [author]? El título debe ser igual o
+  /// empezar igual (subtítulos) y compartir algún nombre o apellido.
+  static bool isSameBook(String title, String author, BookModel result) {
+    List<String> words(String s) =>
+        normalizeForSearch(s).split(RegExp(r'[^a-z0-9ñ]+')).where((w) => w.isNotEmpty).toList();
+    final a = words(title).join(' '), b = words(result.title).join(' ');
+    if (a.isEmpty || b.isEmpty) return false;
+    if (a != b && !a.startsWith('$b ') && !b.startsWith('$a ')) return false;
+    final names = words(author).where((w) => w.length > 2).toSet();
+    return words(result.author).any(names.contains);
+  }
 
   /// Google primero (si hay clave) y, si falla o no encuentra nada, Open Library.
   Future<List<BookModel>> _searchWithFallback({

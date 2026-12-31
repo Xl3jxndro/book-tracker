@@ -3281,5 +3281,86 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get whatsNew160FilterText =>
-      'Filtra por formato y mira en Estadísticas cuántos has terminado de cada uno.';
+      'Filtra por formato y compara en Estadísticas lo que lees y lo que escuchas.';
+
+  @override
+  String get statusListening => 'Escuchando';
+
+  @override
+  String bookCardStatusListening(int percent) {
+    return 'Escuchando · $percent%';
+  }
+
+  @override
+  String get detailsListeningSession => 'Sesión de escucha';
+
+  @override
+  String get detailsListenAgain => 'Volver a escuchar';
+
+  @override
+  String get detailsListenAgainTitle => '¿Nueva escucha?';
+
+  @override
+  String get detailsListeningCompleted => '¡Escucha completada!';
+
+  @override
+  String get timerListeningTime => 'TIEMPO DE ESCUCHA';
+
+  @override
+  String get timerFinishListening => 'Finalizar escucha';
+
+  @override
+  String get widgetSessionListening => 'ESCUCHANDO';
+
+  @override
+  String get widgetStatusListening => 'Escuchando';
+
+  @override
+  String get statsTimeRead => 'Tiempo leído';
+
+  @override
+  String get statsTimeListened => 'Tiempo escuchado';
+
+  @override
+  String get statsChartReading => 'Lectura';
+
+  @override
+  String get statsChartListening => 'Escucha';
+
+  @override
+  String get yearSummaryListening => 'escuchando';
+
+  @override
+  String get achievementFirstListenName => 'Primera Escucha';
+
+  @override
+  String get achievementFirstListenDesc => '1 audiolibro terminado';
+
+  @override
+  String get achievementAllFormatsName => 'Todoterreno';
+
+  @override
+  String get achievementAllFormatsDesc => 'Un libro terminado en cada formato';
+
+  @override
+  String get achievementGoodEarName => 'Buen Oído';
+
+  @override
+  String get achievementGoodEarDesc => '50 horas de escucha';
+
+  @override
+  String get addBookCoverSuggestion => '¿Es esta la portada?';
+
+  @override
+  String get addBookCoverUse => 'Usar';
+
+  @override
+  String get addBookCoverReject => 'No es';
+
+  @override
+  String get whatsNew160CoverTitle => 'Portadas que se buscan solas';
+
+  @override
+  String get whatsNew160CoverText =>
+      'Si escribes el libro a mano, te propongo su portada para que la confirmes.';
 }

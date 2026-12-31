@@ -26,6 +26,14 @@ abstract final class AppPalette {
   static const amber = Color(0xFFFF8C12);
 }
 
+/// Colores de los gráficos que separan leer de escuchar. Fijos (no siguen a
+/// Material You): el par está validado para distinguirse con daltonismo y
+/// tener contraste sobre las tarjetas de cada tema.
+abstract final class ChartColors {
+  static Color reading(Brightness b) => b == Brightness.dark ? const Color(0xFFE07A0C) : const Color(0xFFC4553A);
+  static Color listening(Brightness b) => b == Brightness.dark ? const Color(0xFF5B8FD0) : const Color(0xFF3D6FA8);
+}
+
 /// Colores con significado propio de la app (estados, racha, valoraciones),
 /// además de los roles de [ColorScheme]. Se leen con `AppColors.of(context)`.
 @immutable

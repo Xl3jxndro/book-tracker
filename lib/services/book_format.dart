@@ -22,6 +22,13 @@ enum BookFormat {
         ebook => l10n.formatEbook,
         audiobook => l10n.formatAudiobook,
       };
+
+  /// Para acompañar a un número: "en papel", "ebooks", "audiolibros".
+  String countLabel(AppLocalizations l10n, int count) => switch (this) {
+        paper => l10n.statsFormatPaper(count),
+        ebook => l10n.statsFormatEbook(count),
+        audiobook => l10n.statsFormatAudiobook(count),
+      };
 }
 
 /// En qué se mide el avance: es la unidad de `Books.totalPages` y
@@ -108,6 +115,12 @@ int convertProgress(Book book, int newTotal) {
   if (newTotal <= 0) return 0;
   if (book.status == 2) return newTotal;
   return (book.progress * newTotal).round().clamp(0, newTotal - 1).toInt();
+}
+
+/// Segundos escuchados (sesiones de audiolibros). El resto es lectura.
+int listenedSeconds(Iterable<ReadingSession> sessions, Iterable<Book> books) {
+  final audio = {for (final b in books) if (b.isAudiobook) b.id};
+  return sessions.fold(0, (sum, s) => audio.contains(s.bookId) ? sum + s.seconds : sum);
 }
 
 /// Cuántos libros hay de cada formato.

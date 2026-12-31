@@ -102,7 +102,6 @@ class HomeWidgetSync {
     final s = AppLanguage.strings;
     await _save('label_empty_title', s.widgetEmptyTitle);
     await _save('label_empty_subtitle', s.widgetEmptySubtitle);
-    await _save('label_reading', s.widgetSessionReading);
     await _save('label_paused', s.widgetSessionPaused);
     await _save('label_pause', s.widgetPause);
     await _save('label_resume', s.widgetResume);
@@ -118,6 +117,10 @@ class HomeWidgetSync {
   /// Escribe los datos del libro mostrado y devuelve su id (o `null`).
   static Future<int?> _writeBook(AppDatabase db, PersistedSession? session) async {
     final book = await _pickBook(db, session);
+
+    // Aquí y no en _writeLabels: depende del libro ("ESCUCHANDO")
+    await _save('label_reading',
+        (book?.isAudiobook ?? false) ? AppLanguage.strings.widgetSessionListening : AppLanguage.strings.widgetSessionReading);
 
     if (book == null) {
       await _save('bookId', null);
@@ -143,7 +146,7 @@ class HomeWidgetSync {
     await _save('bookCover', (cover != null && cover.isNotEmpty && File(cover).existsSync()) ? cover : null);
     await _save('bookProgress', progress);
     await _save('pagesInfo', book.progressCompact(AppLanguage.strings));
-    await _save('bookStatus', _statusLabel(book.status));
+    await _save('bookStatus', _statusLabel(book));
     await _save('todayMinutes', todaySeconds ~/ 60);
     await _save('todayDate', _dateKey(now));
     await _save('dailyGoalMinutes', goal);
@@ -203,10 +206,11 @@ class HomeWidgetSync {
         .getSingleOrNull();
   }
 
-  static String _statusLabel(int status) {
-    switch (status) {
+  static String _statusLabel(Book book) {
+    switch (book.status) {
       case 0: return AppLanguage.strings.widgetStatusToRead;
-      case 1: return AppLanguage.strings.widgetStatusReading;
+      case 1:
+        return book.isAudiobook ? AppLanguage.strings.widgetStatusListening : AppLanguage.strings.widgetStatusReading;
       case 2: return AppLanguage.strings.widgetStatusFinished;
       case 3: return AppLanguage.strings.widgetStatusAbandoned;
       default: return '';

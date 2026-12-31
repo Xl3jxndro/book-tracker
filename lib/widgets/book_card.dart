@@ -17,7 +17,7 @@ String bookStatusLine(Book book, [AppLocalizations? l10n]) {
   final s = l10n ?? AppLanguage.strings;
   final pct = book.progressPercent;
   return switch (book.status) {
-    1 => s.bookCardStatusReading(pct),
+    1 => book.isAudiobook ? s.bookCardStatusListening(pct) : s.bookCardStatusReading(pct),
     2 => s.statusFinished,
     3 => book.usesPages
         ? s.bookCardStatusAbandoned(book.readPages, book.totalPages)

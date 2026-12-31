@@ -499,7 +499,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
           _buildReadingStats(currentBook, scheme, theme),
           _buildDailyGoalSection(scheme, theme),
           const SizedBox(height: AppSpace.xl),
-          _buildSectionTitle(context.l10n.detailsReadingSession, theme),
+          _buildSectionTitle(currentBook.isAudiobook ? context.l10n.detailsListeningSession : context.l10n.detailsReadingSession, theme),
           const SizedBox(height: AppSpace.sm),
           TimerWidget(key: _timerKey, book: currentBook, autoFinish: widget.autoFinishSession, autoStart: widget.autoStartTimer),
         ],
@@ -614,7 +614,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: () => _showResetConfirmation(context, ref, book),
                 icon: const Icon(Icons.replay_rounded, size: 18),
-                label: Text(context.l10n.detailsReread),
+                label: Text(book.isAudiobook ? context.l10n.detailsListenAgain : context.l10n.detailsReread),
               )
             else
               FilledButton.tonalIcon(
@@ -796,7 +796,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
       child: Column(children: [
         Icon(Icons.auto_awesome_rounded, color: context.app.rating, size: 40),
         const SizedBox(height: AppSpace.sm),
-        Text(context.l10n.detailsReadingCompleted, style: theme.textTheme.headlineSmall),
+        Text(book.isAudiobook ? context.l10n.detailsListeningCompleted : context.l10n.detailsReadingCompleted, style: theme.textTheme.headlineSmall),
         const SizedBox(height: AppSpace.xs),
         _ratingRow(book, 34),
         const SizedBox(height: AppSpace.xs),
@@ -978,7 +978,7 @@ class _BookDetailsScreenState extends ConsumerState<BookDetailsScreen> {
   void _showResetConfirmation(BuildContext context, WidgetRef ref, Book book) {
     showDialog(context: context, builder: (context) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text(context.l10n.detailsRereadTitle),
+      title: Text(book.isAudiobook ? context.l10n.detailsListenAgainTitle : context.l10n.detailsRereadTitle),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel)),
         ElevatedButton(onPressed: () async {

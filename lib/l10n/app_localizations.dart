@@ -5157,8 +5157,164 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNew160FilterText.
   ///
   /// In es, this message translates to:
-  /// **'Filtra por formato y mira en Estadísticas cuántos has terminado de cada uno.'**
+  /// **'Filtra por formato y compara en Estadísticas lo que lees y lo que escuchas.'**
   String get whatsNew160FilterText;
+
+  /// No description provided for @statusListening.
+  ///
+  /// In es, this message translates to:
+  /// **'Escuchando'**
+  String get statusListening;
+
+  /// No description provided for @bookCardStatusListening.
+  ///
+  /// In es, this message translates to:
+  /// **'Escuchando · {percent}%'**
+  String bookCardStatusListening(int percent);
+
+  /// No description provided for @detailsListeningSession.
+  ///
+  /// In es, this message translates to:
+  /// **'Sesión de escucha'**
+  String get detailsListeningSession;
+
+  /// No description provided for @detailsListenAgain.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a escuchar'**
+  String get detailsListenAgain;
+
+  /// No description provided for @detailsListenAgainTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Nueva escucha?'**
+  String get detailsListenAgainTitle;
+
+  /// No description provided for @detailsListeningCompleted.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Escucha completada!'**
+  String get detailsListeningCompleted;
+
+  /// No description provided for @timerListeningTime.
+  ///
+  /// In es, this message translates to:
+  /// **'TIEMPO DE ESCUCHA'**
+  String get timerListeningTime;
+
+  /// No description provided for @timerFinishListening.
+  ///
+  /// In es, this message translates to:
+  /// **'Finalizar escucha'**
+  String get timerFinishListening;
+
+  /// No description provided for @widgetSessionListening.
+  ///
+  /// In es, this message translates to:
+  /// **'ESCUCHANDO'**
+  String get widgetSessionListening;
+
+  /// No description provided for @widgetStatusListening.
+  ///
+  /// In es, this message translates to:
+  /// **'Escuchando'**
+  String get widgetStatusListening;
+
+  /// No description provided for @statsTimeRead.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo leído'**
+  String get statsTimeRead;
+
+  /// No description provided for @statsTimeListened.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo escuchado'**
+  String get statsTimeListened;
+
+  /// No description provided for @statsChartReading.
+  ///
+  /// In es, this message translates to:
+  /// **'Lectura'**
+  String get statsChartReading;
+
+  /// No description provided for @statsChartListening.
+  ///
+  /// In es, this message translates to:
+  /// **'Escucha'**
+  String get statsChartListening;
+
+  /// No description provided for @yearSummaryListening.
+  ///
+  /// In es, this message translates to:
+  /// **'escuchando'**
+  String get yearSummaryListening;
+
+  /// No description provided for @achievementFirstListenName.
+  ///
+  /// In es, this message translates to:
+  /// **'Primera Escucha'**
+  String get achievementFirstListenName;
+
+  /// No description provided for @achievementFirstListenDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'1 audiolibro terminado'**
+  String get achievementFirstListenDesc;
+
+  /// No description provided for @achievementAllFormatsName.
+  ///
+  /// In es, this message translates to:
+  /// **'Todoterreno'**
+  String get achievementAllFormatsName;
+
+  /// No description provided for @achievementAllFormatsDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Un libro terminado en cada formato'**
+  String get achievementAllFormatsDesc;
+
+  /// No description provided for @achievementGoodEarName.
+  ///
+  /// In es, this message translates to:
+  /// **'Buen Oído'**
+  String get achievementGoodEarName;
+
+  /// No description provided for @achievementGoodEarDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'50 horas de escucha'**
+  String get achievementGoodEarDesc;
+
+  /// No description provided for @addBookCoverSuggestion.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Es esta la portada?'**
+  String get addBookCoverSuggestion;
+
+  /// No description provided for @addBookCoverUse.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar'**
+  String get addBookCoverUse;
+
+  /// No description provided for @addBookCoverReject.
+  ///
+  /// In es, this message translates to:
+  /// **'No es'**
+  String get addBookCoverReject;
+
+  /// No description provided for @whatsNew160CoverTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Portadas que se buscan solas'**
+  String get whatsNew160CoverTitle;
+
+  /// No description provided for @whatsNew160CoverText.
+  ///
+  /// In es, this message translates to:
+  /// **'Si escribes el libro a mano, te propongo su portada para que la confirmes.'**
+  String get whatsNew160CoverText;
 }
 
 class _AppLocalizationsDelegate

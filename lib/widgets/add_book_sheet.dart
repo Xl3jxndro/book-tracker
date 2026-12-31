@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,10 @@ import '../theme/app_colors.dart';
 
 class AddBookSheet extends ConsumerStatefulWidget {
   final Book? bookToEdit;
-  const AddBookSheet({super.key, this.bookToEdit});
+
+  /// Para pruebas: buscador de libros sin red.
+  final BookApiService? bookApi;
+  const AddBookSheet({super.key, this.bookToEdit, this.bookApi});
 
   @override
   ConsumerState<AddBookSheet> createState() => _AddBookSheetState();
@@ -59,9 +63,83 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
   bool _isSaving = false;
 
   // Búsqueda de libros en internet (solo al añadir un libro)
-  final _bookApi = BookApiService();
+  late final _bookApi = widget.bookApi ?? BookApiService();
   bool _isDownloadingCover = false;
   int _coverRequestId = 0; // evita que una descarga lenta pise una foto elegida después
+
+  // Portada sugerida para un libro escrito a mano (nunca se pone sin confirmar)
+  Timer? _coverTimer;
+  String? _coverSearchKey; // último título y autor buscados
+  File? _suggestedCover;
+
+  /// Al dejar de escribir, busca la portada si el libro aún no tiene.
+  void _scheduleCoverSuggestion() {
+    final title = _titleController.text.trim(), author = _authorController.text.trim();
+    final key = '$title|$author';
+    if (key == _coverSearchKey) return; // solo cambió el cursor
+    _coverSearchKey = key;
+    _coverTimer?.cancel();
+    if (_suggestedCover != null) setState(() => _suggestedCover = null);
+    if (title.length < 2 || author.length < 3) return;
+    _coverTimer = Timer(const Duration(milliseconds: 1200), () => _suggestCover(key, title, author));
+  }
+
+  Future<void> _suggestCover(String key, String title, String author) async {
+    bool stale() => !mounted || key != _coverSearchKey || _imagePreview != null || _isDownloadingCover;
+    if (stale()) return;
+    final url = await _bookApi.findCover(title, author);
+    if (url == null || stale()) return;
+    try {
+      final cover = await _bookApi.downloadCover(url, await getTemporaryDirectory());
+      if (cover != null && !stale()) setState(() => _suggestedCover = cover);
+    } catch (e) {
+      debugPrint('Sugerencia de portada: $e');
+    }
+  }
+
+  Widget _buildCoverSuggestion(ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: context.cs.surfaceContainerHigh, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.file(_suggestedCover!, width: 48, height: 72, fit: BoxFit.cover),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.l10n.addBookCoverSuggestion, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton.tonal(
+                      style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                      onPressed: () => setState(() {
+                        _imagePreview = _suggestedCover;
+                        _suggestedCover = null;
+                      }),
+                      child: Text(context.l10n.addBookCoverUse),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+                      onPressed: () => setState(() => _suggestedCover = null),
+                      child: Text(context.l10n.addBookCoverReject),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   // Escáner de ISBN
   bool _isLookingUpIsbn = false;
@@ -166,10 +244,14 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
     if (widget.bookToEdit?.coverUrl != null) {
       _imagePreview = File(widget.bookToEdit!.coverUrl!);
     }
+    _titleController.addListener(_scheduleCoverSuggestion);
+    _authorController.addListener(_scheduleCoverSuggestion);
+    if (widget.bookToEdit != null && _imagePreview == null) _scheduleCoverSuggestion();
   }
 
   @override
   void dispose() {
+    _coverTimer?.cancel();
     _titleController.dispose();
     _authorController.dispose();
     _pagesController.dispose();
@@ -211,6 +293,10 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
       _isDownloadingCover = false;
       if (cover != null) _imagePreview = cover;
     });
+    if (cover == null) {
+      _coverSearchKey = null; // falló: se intenta con otra edición
+      _scheduleCoverSuggestion();
+    }
   }
 
   Future<void> _showImageSourceOptions() async {
@@ -274,6 +360,7 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
       setState(() {
         _isDownloadingCover = false;
         _imagePreview = File(pickedFile.path);
+        _suggestedCover = null;
       });
     }
   }
@@ -496,6 +583,8 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
                   ],
                 ),
                 
+                if (_suggestedCover != null && _imagePreview == null) _buildCoverSuggestion(theme),
+
                 const SizedBox(height: 32),
                 // CORRECCIÓN: El estilo no acepta opacity, se aplica al color
                 Text(
@@ -669,7 +758,9 @@ class _AddBookSheetState extends ConsumerState<AddBookSheet> {
 
   Widget _buildStatusSelector(bool isDark, ThemeData theme, bool isDNF) => _buildSegments([
         _statusItem(0, context.l10n.statusPending, Icons.hourglass_empty_rounded),
-        _statusItem(1, context.l10n.statusReading, Icons.menu_book_rounded),
+        _format == BookFormat.audiobook
+            ? _statusItem(1, context.l10n.statusListening, Icons.headphones_rounded)
+            : _statusItem(1, context.l10n.statusReading, Icons.menu_book_rounded),
         _statusItem(2, context.l10n.addBookStatusRead, Icons.check_circle_rounded),
         _statusItem(3, context.l10n.addBookStatusDnf, Icons.heart_broken_rounded, isDnfColor: true),
       ]);
