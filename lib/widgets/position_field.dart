@@ -74,20 +74,14 @@ class _PositionFieldState extends State<PositionField> {
   }
 
   InputDecoration _decoration(String label) {
-    final custom = widget.decoration?.call(label);
-    if (custom != null) return custom;
-    if (!_isTime) return InputDecoration(labelText: label);
+    final base = widget.decoration?.call(label) ?? InputDecoration(labelText: label);
+    if (!_isTime) return base;
     // Dos campos juntos: con marco, para que se vea que son dos
-    return InputDecoration(
-      labelText: label,
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: context.cs.outline),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: context.app.accent, width: 2),
-      ),
+    OutlineInputBorder border(Color color, double width) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: color, width: width));
+    return base.copyWith(
+      enabledBorder: base.enabledBorder ?? border(context.cs.outline, 1),
+      focusedBorder: base.focusedBorder ?? border(context.app.accent, 2),
     );
   }
 
